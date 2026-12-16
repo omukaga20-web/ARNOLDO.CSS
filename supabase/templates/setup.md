@@ -1,19 +1,14 @@
 # MySupermarket authentication email setup
 
-The HTML files in this folder are copy-ready Supabase Auth templates. They keep Supabase's required `{{ .ConfirmationURL }}` action link intact and use the MySupermarket name and green storefront style. The password-change and security-alert files are branded notification drafts; they are not sent by Supabase's built-in signup/reset templates. Enable the corresponding Auth notification or a Send Email Hook before expecting those alerts to send.
+The HTML files in this folder are copy-ready Supabase Auth templates. They keep Supabase's required `{{ .ConfirmationURL }}` action link intact and use the MySupermarket name and green storefront style. Registration confirmation and email verification use Supabase's confirmation template. Password-reset and account-security notifications are sent by the site's server-side Resend handlers; configure the Resend sending domain and SMTP prerequisites below before expecting production delivery.
 
-## Configure SMTP and the sender
+## Resend delivery configuration
 
-SMTP credentials are external account secrets and are intentionally not stored in this repository or the website.
+The application sends password-reset, password-changed, and new-sign-in emails from server-side API handlers using the connected Resend integration. The API key is read only by the server from `RESEND_API_KEY`; never expose it in browser code or logs. `RESEND_EMAIL_DOMAIN` must be the exact domain verified in Resend. The sender is `MySupermarket <no-reply@${RESEND_EMAIL_DOMAIN}>`. The support link defaults to the existing support address `faidiagrostores@gmail.com`.
 
-1. In the Supabase dashboard, open **Authentication → SMTP Settings** (or **Settings → Authentication → SMTP** in the current dashboard) and enable custom SMTP.
-2. Set **Sender name** to `MySupermarket` and **Sender email** to `faidiagrostores@gmail.com` if sending from the existing Gmail account.
-3. To keep that exact Gmail address, use Gmail SMTP: enable 2-Step Verification on the business Google account, create a Google **App Password**, and use `smtp.gmail.com`, port `465` with SSL (or `587` with STARTTLS), the full Gmail address as username, and the App Password as the password. Paste it only into Supabase's SMTP settings; never into this repository. Google may require an eligible Workspace/account configuration for app passwords.
-4. Save and use Supabase's email test/send-a-test flow to check delivery, spam placement, and branding at an inbox you control.
+For Supabase-managed account registration confirmation and email verification, configure Supabase Auth custom SMTP to use Resend as well: `smtp.resend.com`, port `465` (SSL) or `587` (STARTTLS), username `resend`, and the Resend SMTP credential as the password. Use a sender address on the verified domain, such as `no-reply@your-verified-domain`. Publish Resend's requested SPF/DKIM DNS records first. Do not use a free `@gmail.com` sender with Resend. Keep credentials in the provider's secret settings and never commit them.
 
-### If using Resend instead
-
-Resend cannot send mail with a free `@gmail.com` From address. To use Resend, verify a domain you own in Resend (the domain used by the store is a suitable candidate only after it is added and verified), publish Resend's requested SPF/DKIM DNS records, then use an address on that verified domain such as `orders@your-verified-domain`. In Supabase's custom SMTP settings use host `smtp.resend.com`, port `465` (SSL) or `587` (STARTTLS), username `resend`, and the Resend SMTP/API credential as the password. Store the credential only in the Supabase provider settings. Do not mix a Gmail From address with Resend SMTP.
+The currently configured sender domain is `faidiagrostores-enterprises.online`; Resend currently reports it as `not_started` (its DKIM and SPF records are not verified). Do not expect delivery until Resend verifies the domain. Add the DNS records shown for that exact domain in the Resend account, then rerun the status check. A connected Resend integration and populated environment variables do not by themselves prove DNS verification or Supabase SMTP configuration.
 
 ## Install the templates
 
@@ -28,7 +23,11 @@ In Supabase open **Authentication → Email Templates** and paste the matching f
 
 Keep each template's `{{ .ConfirmationURL }}` placeholder unchanged. The app sends signup confirmations to `/account` and recovery links to `/reset-password`; verify those redirect destinations are present in **Authentication → URL Configuration → Redirect URLs** for the production storefront and its preview hosts before testing. Do not disable email confirmation or weaken the redirect allowlist.
 
-Supabase does not send a password-changed or generic login-alert email through the signup/recovery templates automatically. `password-changed-notification.html` and `security-alert.html` are visual starting points only. Wire a supported Supabase Auth notification or Send Email Hook and its provider before enabling those sends; do not paste either draft into a one-time action template.
+The application sends password-changed and new-sign-in notifications from authenticated server-side handlers through Resend. `password-changed-notification.html`, `security-alert.html`, and `login-security-notification.html` are branded template references; the runtime messages are rendered by `lib/auth-email.js`. Do not paste security-notification templates into a one-time action template.
+
+## Auth rate limiting
+
+The server-side auth endpoints use the app's Neon database table `public.auth_email_rate_limits` for cross-instance throttling. The schema migration is `migrations/202612160002_auth_email_rate_limits.sql`; it was applied to the connected database. Rate-limit keys are HMAC hashes, and only attempt counters and expiry timestamps are stored.
 
 ## Safe end-to-end check
 

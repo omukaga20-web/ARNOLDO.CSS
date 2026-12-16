@@ -1,5 +1,5 @@
 const { adminRequest, deleteAuthUser, requireAdministrator } = require("../../lib/customer-account");
-const { sendJson } = require("../../lib/payhero");
+const { sendJson } = require("../../lib/http");
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 

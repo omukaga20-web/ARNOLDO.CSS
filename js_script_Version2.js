@@ -264,9 +264,9 @@ async function submitCheckout(event) {
         }
         activeCheckoutReference = order.reference;
 
-        setCheckoutStatus("Connecting securely to PayHero…");
+        setCheckoutStatus("Connecting securely to Safaricom Daraja…");
         const { data, error } = await supabase.functions.invoke(
-            "payhero-stk-push",
+            "daraja-stk-push",
             {
                 body: {
                     order_reference: order.reference

@@ -1,5 +1,5 @@
 const { adminRequest, requireAdministrator } = require("../../lib/customer-account");
-const { sendJson } = require("../../lib/payhero");
+const { sendJson } = require("../../lib/http");
 
 function parseBody(req) {
   return typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};

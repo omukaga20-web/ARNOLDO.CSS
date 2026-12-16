@@ -4,7 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const storefrontOrigin = "https://www.artradeslab.site";
 const referencePattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": storefrontOrigin,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Cache-Control": "no-store",
@@ -47,17 +47,15 @@ Deno.serve(async (request: Request) => {
     global: { headers: { Authorization: authorization } },
     auth: { autoRefreshToken: false, persistSession: false },
   });
-
   const { data: authData, error: authError } = await supabase.auth.getUser(token);
   if (authError || !authData.user) return jsonResponse(401, { error: "Your sign-in has expired. Sign in and try again." });
 
   const { data: order, error: orderError } = await supabase
     .from("customer_orders")
-    .select("reference, amount, items, payment_method, payment_status, phone_number")
+    .select("reference, items, phone_number, payment_method, payment_status")
     .eq("reference", reference)
     .eq("user_id", authData.user.id)
     .single();
-
   if (orderError || !order) return jsonResponse(404, { error: "This order was not found for your account." });
   if (order.payment_method !== "mpesa") return jsonResponse(400, { error: "This order is not configured for M-Pesa." });
   if (order.payment_status !== "pending") return jsonResponse(409, { error: "This order is no longer awaiting payment." });
@@ -76,12 +74,11 @@ Deno.serve(async (request: Request) => {
       },
       body: JSON.stringify({
         reference: order.reference,
-        phoneNumber: order.phone_number,
         items: order.items,
+        phoneNumber: order.phone_number,
       }),
       signal: AbortSignal.timeout(25000),
     });
-
     const responseBody = await response.text();
     return new Response(responseBody, {
       status: response.status,

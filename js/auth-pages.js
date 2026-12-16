@@ -74,6 +74,27 @@ async function handleSignUp(form) {
   }
 }
 
+async function sendSecurityNotification(event) {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const accessToken = data.session?.access_token;
+    if (!accessToken) return;
+    const response = await fetch("/api/auth/notification", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ event }),
+      credentials: "same-origin",
+      keepalive: true,
+    });
+    if (!response.ok) console.error("[auth-email] notification request was not accepted", { event, status: response.status });
+  } catch (error) {
+    console.error("[auth-email] notification request failed", { event, name: error?.name || "unknown_error" });
+  }
+}
+
 async function handleLogin(form) {
   const values = new FormData(form);
   const identifier = String(values.get("identifier") || "").trim();
@@ -87,6 +108,7 @@ async function handleLogin(form) {
   try {
     const { error } = await supabase.auth.signInWithPassword(credential);
     if (error) throw error;
+    void sendSecurityNotification("login-security");
     window.location.assign(safeNextPath(new URLSearchParams(window.location.search).get("next")));
   } catch (error) {
     showStatus(authErrorMessage(error, "login"), "error");
@@ -100,18 +122,23 @@ async function handleForgotPassword(form) {
   setBusy(form, true, "Sending instructions…");
   showStatus("");
   try {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: authRedirect("/reset-password"),
+    const response = await fetch("/api/auth/forgot-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ email, redirectTo: authRedirect("/reset-password") }),
     });
-    if (error) throw error;
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw Object.assign(new Error(result.error || "reset_unavailable"), { status: response.status });
+    showStatus(result.message || "If an account matches that email, password reset instructions will arrive shortly.", "success");
+    form.reset();
   } catch (error) {
-    showStatus(authErrorMessage(error, "reset"), "error");
-    return;
+    showStatus(error.status === 429
+      ? "Too many attempts. Please wait a little and try again."
+      : "Password reset is temporarily unavailable. Please try again later.", "error");
   } finally {
     setBusy(form, false);
   }
-  showStatus("If an account matches that email, password reset instructions will arrive shortly.", "success");
-  form.reset();
 }
 
 async function acceptRecoveryLink() {
@@ -139,6 +166,7 @@ async function handleResetPassword(form) {
   try {
     const { error } = await supabase.auth.updateUser({ password });
     if (error) throw error;
+    await sendSecurityNotification("password-changed");
     showStatus("Your password has been updated. You can now sign in.", "success");
     form.reset();
   } catch (error) {

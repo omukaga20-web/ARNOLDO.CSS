@@ -1,5 +1,5 @@
 const { adminRequest, requireAdministrator } = require("../../lib/customer-account");
-const { sendJson } = require("../../lib/payhero");
+const { sendJson } = require("../../lib/http");
 
 const ORDER_STATUSES = new Set(["processing", "packed", "out_for_delivery", "delivered", "cancelled"]);
 

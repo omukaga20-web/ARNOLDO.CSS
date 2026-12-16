@@ -1,4 +1,4 @@
-const { sendJson } = require("../../lib/payhero");
+const { sendJson } = require("../../lib/http");
 
 module.exports = function disabledCardCheckout(req, res) {
   res.setHeader("Allow", "GET, POST");

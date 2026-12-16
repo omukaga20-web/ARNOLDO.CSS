@@ -1,7 +1,7 @@
 const { and, eq, sql } = require("drizzle-orm");
 const { db } = require("../../lib/db");
-const { payheroOrders } = require("../../lib/schema");
-const { sendJson } = require("../../lib/payhero");
+const { paymentOrders } = require("../../lib/schema");
+const { sendJson } = require("../../lib/http");
 const { getStripe } = require("../../lib/stripe");
 const { updateCustomerOrder } = require("../../lib/customer-account");
 
@@ -34,10 +34,11 @@ module.exports = async function stripeWebhook(req, res) {
     return sendJson(res, 200, { received: true });
   }
 
-  const [order] = await db.select().from(payheroOrders)
+  const [order] = await db.select().from(paymentOrders)
     .where(and(
-      eq(payheroOrders.externalReference, reference),
-      eq(payheroOrders.providerReference, session.id),
+      eq(paymentOrders.externalReference, reference),
+      eq(paymentOrders.providerReference, session.id),
+      eq(paymentOrders.provider, "stripe"),
     )).limit(1);
 
   if (!order || session.currency !== "kes" || Number(session.amount_total) !== order.amount * 100) {
@@ -52,15 +53,16 @@ module.exports = async function stripeWebhook(req, res) {
       : null;
 
   if (nextStatus) {
-    await db.update(payheroOrders)
+    await db.update(paymentOrders)
       .set({
-        status: sql`CASE WHEN ${payheroOrders.status} = 'completed' THEN 'completed' ELSE ${nextStatus} END`,
+        status: sql`CASE WHEN ${paymentOrders.status} = 'completed' THEN 'completed' ELSE ${nextStatus} END`,
         callbackPayload: { provider: "stripe", eventId: event.id, eventType: event.type, sessionId: session.id },
         updatedAt: new Date(),
       })
       .where(and(
-        eq(payheroOrders.externalReference, reference),
-        eq(payheroOrders.providerReference, session.id),
+        eq(paymentOrders.externalReference, reference),
+        eq(paymentOrders.providerReference, session.id),
+        eq(paymentOrders.provider, "stripe"),
       ));
     try { await updateCustomerOrder(reference, nextStatus); } catch { /* the signed webhook remains acknowledged; status can be retried */ }
   }
