@@ -1,5 +1,5 @@
 const { adminRequest } = require("../lib/customer-account");
-const { sendJson } = require("../lib/payhero");
+const { sendJson } = require("../lib/http");
 
 module.exports = async function storefront(req, res) {
   const requestUrl = new URL(req.url, `http://${req.headers.host || "localhost"}`);

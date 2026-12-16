@@ -17,6 +17,8 @@ const apiHandlers = new Map([
   ["/api/payments/stripe-create", require("./api/payments/stripe-create")],
   ["/api/payments/stripe-webhook", require("./api/payments/stripe-webhook")],
   ["/api/auth/config", require("./api/auth/config")],
+  ["/api/auth/forgot-password", require("./api/auth/forgot-password")],
+  ["/api/auth/notification", require("./api/auth/notification")],
   ["/api/products", require("./api/storefront")],
   ["/api/admin/customers", require("./api/admin/customers")],
   ["/api/admin/products", require("./api/admin/products")],

@@ -1,7 +1,7 @@
 const { eq } = require("drizzle-orm");
 const { db } = require("../../lib/db");
-const { payheroOrders } = require("../../lib/schema");
-const { sendJson } = require("../../lib/payhero");
+const { paymentOrders } = require("../../lib/schema");
+const { sendJson } = require("../../lib/http");
 
 module.exports = async function getPaymentStatus(req, res) {
   if (req.method !== "GET") {
@@ -14,12 +14,9 @@ module.exports = async function getPaymentStatus(req, res) {
     return sendJson(res, 400, { error: "Invalid checkout reference." });
   }
 
-  const [order] = await db.select().from(payheroOrders)
-    .where(eq(payheroOrders.externalReference, reference)).limit(1);
-
-  if (!order) {
-    return sendJson(res, 404, { error: "Checkout not found." });
-  }
+  const [order] = await db.select().from(paymentOrders)
+    .where(eq(paymentOrders.externalReference, reference)).limit(1);
+  if (!order) return sendJson(res, 404, { error: "Checkout not found." });
 
   return sendJson(res, 200, {
     reference: order.externalReference,

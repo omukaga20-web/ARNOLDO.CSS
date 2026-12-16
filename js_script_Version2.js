@@ -134,6 +134,21 @@ async function getEdgeFunctionErrorMessage(error) {
     return error?.message || "The payment service could not start checkout. Please try again.";
 }
 
+async function releaseTerminalCheckoutReference(reference) {
+    const { data: order, error } = await supabase
+        .from("customer_orders")
+        .select("payment_status")
+        .eq("reference", reference)
+        .maybeSingle();
+
+    if (!error && ["failed", "cancelled"].includes(String(order?.payment_status || "").toLowerCase())) {
+        activeCheckoutReference = null;
+        return true;
+    }
+
+    return false;
+}
+
 async function watchPayment(reference, submitButton) {
     for (let attempt = 0; attempt < 24; attempt += 1) {
         await new Promise((resolve) => window.setTimeout(resolve, 5000));
@@ -249,9 +264,9 @@ async function submitCheckout(event) {
         }
         activeCheckoutReference = order.reference;
 
-        setCheckoutStatus("Connecting securely to PayHero…");
+        setCheckoutStatus("Connecting securely to Safaricom Daraja…");
         const { data, error } = await supabase.functions.invoke(
-            "payhero-stk-push",
+            "daraja-stk-push",
             {
                 body: {
                     order_reference: order.reference
@@ -276,6 +291,13 @@ async function submitCheckout(event) {
         submitButton.textContent = "Waiting for payment…";
         await watchPayment(order.reference, submitButton);
     } catch (error) {
+        if (activeCheckoutReference) {
+            try {
+                await releaseTerminalCheckoutReference(activeCheckoutReference);
+            } catch {
+                // Keep the reference if its payment outcome cannot be verified.
+            }
+        }
         setCheckoutStatus(error.message || "We could not start checkout. Please try again.", "error");
         submitButton.disabled = false;
         submitButton.textContent = "Try payment again";

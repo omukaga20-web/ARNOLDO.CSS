@@ -1,5 +1,5 @@
 const { randomUUID } = require("node:crypto");
-const { sendJson } = require("../../lib/payhero");
+const { sendJson } = require("../../lib/http");
 const { requireAdministrator } = require("../../lib/customer-account");
 
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
