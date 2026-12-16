@@ -2,12 +2,26 @@
   "outputDirectory": ".",
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/api/products", "destination": "/api/storefront?resource=products" },
-    { "source": "/api/store-branding", "destination": "/api/storefront?resource=branding" },
-    { "source": "/api/app-qr-code", "destination": "/api/auth/config?resource=qr-code" }
+    { "source": "/api/products", "destination": "/api/router?_dispatch=storefront&resource=products" },
+    { "source": "/api/store-branding", "destination": "/api/router?_dispatch=storefront&resource=branding" },
+    { "source": "/api/app-qr-code", "destination": "/api/router?_dispatch=auth/config&resource=qr-code" },
+    { "source": "/api/admin/branding", "destination": "/api/router?_dispatch=admin/branding" },
+    { "source": "/api/admin/customers", "destination": "/api/router?_dispatch=admin/customers" },
+    { "source": "/api/admin/products", "destination": "/api/router?_dispatch=admin/products" },
+    { "source": "/api/admin/uploads", "destination": "/api/router?_dispatch=admin/uploads" },
+    { "source": "/api/admin/users", "destination": "/api/router?_dispatch=admin/users" },
+    { "source": "/api/auth/config", "destination": "/api/router?_dispatch=auth/config" },
+    { "source": "/api/auth/forgot-password", "destination": "/api/router?_dispatch=auth/forgot-password" },
+    { "source": "/api/auth/notification", "destination": "/api/router?_dispatch=auth/notification" },
+    { "source": "/api/payments/callback", "destination": "/api/router?_dispatch=payments/callback" },
+    { "source": "/api/payments/create", "destination": "/api/router?_dispatch=payments/create" },
+    { "source": "/api/payments/status", "destination": "/api/router?_dispatch=payments/status" },
+    { "source": "/api/payments/stripe-create", "destination": "/api/router?_dispatch=payments/stripe-create" },
+    { "source": "/api/payments/stripe-webhook", "destination": "/api/router?_dispatch=payments/stripe-webhook" },
+    { "source": "/api/storefront", "destination": "/api/router?_dispatch=storefront" }
   ],
   "functions": {
-    "api/payments/*.js": {
+    "api/router.js": {
       "maxDuration": 30
     }
   },

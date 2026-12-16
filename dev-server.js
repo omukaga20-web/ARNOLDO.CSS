@@ -11,22 +11,22 @@ try {
 }
 
 const apiHandlers = new Map([
-  ["/api/payments/create", require("./api/payments/create")],
-  ["/api/payments/status", require("./api/payments/status")],
-  ["/api/payments/callback", require("./api/payments/callback")],
-  ["/api/payments/stripe-create", require("./api/payments/stripe-create")],
-  ["/api/payments/stripe-webhook", require("./api/payments/stripe-webhook")],
-  ["/api/auth/config", require("./api/auth/config")],
-  ["/api/auth/forgot-password", require("./api/auth/forgot-password")],
-  ["/api/auth/notification", require("./api/auth/notification")],
-  ["/api/products", require("./api/storefront")],
-  ["/api/admin/customers", require("./api/admin/customers")],
-  ["/api/admin/products", require("./api/admin/products")],
-  ["/api/admin/users", require("./api/admin/users")],
-  ["/api/admin/uploads", require("./api/admin/uploads")],
-  ["/api/admin/branding", require("./api/admin/branding")],
-  ["/api/store-branding", require("./api/storefront")],
-  ["/api/app-qr-code", require("./api/auth/config")],
+  ["/api/payments/create", require("./functions/payments/create")],
+  ["/api/payments/status", require("./functions/payments/status")],
+  ["/api/payments/callback", require("./functions/payments/callback")],
+  ["/api/payments/stripe-create", require("./functions/payments/stripe-create")],
+  ["/api/payments/stripe-webhook", require("./functions/payments/stripe-webhook")],
+  ["/api/auth/config", require("./functions/auth/config")],
+  ["/api/auth/forgot-password", require("./functions/auth/forgot-password")],
+  ["/api/auth/notification", require("./functions/auth/notification")],
+  ["/api/products", require("./functions/storefront")],
+  ["/api/admin/customers", require("./functions/admin/customers")],
+  ["/api/admin/products", require("./functions/admin/products")],
+  ["/api/admin/users", require("./functions/admin/users")],
+  ["/api/admin/uploads", require("./functions/admin/uploads")],
+  ["/api/admin/branding", require("./functions/admin/branding")],
+  ["/api/store-branding", require("./functions/storefront")],
+  ["/api/app-qr-code", require("./functions/auth/config")],
 ]);
 
 const pageAliases = new Map([
