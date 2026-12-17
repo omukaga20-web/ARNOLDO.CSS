@@ -4,15 +4,15 @@ The HTML files in this folder are copy-ready Supabase Auth templates. They keep 
 
 ## Resend delivery configuration
 
-The application sends password-reset, password-changed, and new-sign-in emails from server-side API handlers using the connected Resend integration. The API key is read only by the server from `RESEND_API_KEY`; never expose it in browser code or logs. `RESEND_EMAIL_DOMAIN` must be the exact domain verified in Resend. The sender is `MySupermarket <no-reply@${RESEND_EMAIL_DOMAIN}>`. The support link defaults to the existing support address `faidiagrostores@gmail.com`.
+The application sends account-confirmation, password-reset, password-changed, and new-sign-in emails from server-side API handlers using the connected Resend integration. The API key is read only by the server from `RESEND_API_KEY`; never expose it in browser code or logs. `RESEND_EMAIL_DOMAIN` must be the exact domain verified in Resend. The sender is `MySupermarket <no-reply@${RESEND_EMAIL_DOMAIN}>`. The support link defaults to the existing support address `faidiagrostores@gmail.com`. The application generates Supabase confirmation and recovery links server-side, then sends them through Resend; users' passwords are never included in email content.
 
-For Supabase-managed account registration confirmation and email verification, configure Supabase Auth custom SMTP to use Resend as well: `smtp.resend.com`, port `465` (SSL) or `587` (STARTTLS), username `resend`, and the Resend SMTP credential as the password. Use a sender address on the verified domain, such as `no-reply@your-verified-domain`. Publish Resend's requested SPF/DKIM DNS records first. Do not use a free `@gmail.com` sender with Resend. Keep credentials in the provider's secret settings and never commit them.
+Supabase custom SMTP is only needed for any Supabase-managed email actions that are later enabled outside the application's confirmation and recovery handlers. To use Resend SMTP for those actions, configure `smtp.resend.com`, port `465` (SSL) or `587` (STARTTLS), username `resend`, and the Resend SMTP credential as the password. Use a sender address on the verified domain and publish Resend's requested SPF/DKIM DNS records first. Do not use a free `@gmail.com` sender. Keep credentials in provider secret settings and never commit them.
 
-The currently configured sender domain is `faidiagrostores-enterprises.online`; Resend currently reports it as `not_started` (its DKIM and SPF records are not verified). Do not expect delivery until Resend verifies the domain. Add the DNS records shown for that exact domain in the Resend account, then rerun the status check. A connected Resend integration and populated environment variables do not by themselves prove DNS verification or Supabase SMTP configuration.
+The configured sender domain must remain verified in Resend. A connected integration and populated environment variables do not by themselves prove that sending is enabled; check the domain status in Resend if delivery fails.
 
-## Install the templates
+## Supabase-managed email templates
 
-In Supabase open **Authentication → Email Templates** and paste the matching file contents into the HTML/template field:
+The application's account confirmation and password recovery links are rendered and sent by its server-side Resend handlers, so these Supabase templates are not used for those two flows. Install templates only for Supabase-managed email actions that remain enabled (such as changing an email address). In Supabase open **Authentication → Email Templates** and paste the matching file contents into the HTML/template field:
 
 | Supabase template | File |
 | --- | --- |
