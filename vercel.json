@@ -18,6 +18,7 @@
     { "source": "/api/auth/config", "destination": "/api/router?_dispatch=auth/config" },
     { "source": "/api/auth/forgot-password", "destination": "/api/router?_dispatch=auth/forgot-password" },
     { "source": "/api/auth/notification", "destination": "/api/router?_dispatch=auth/notification" },
+    { "source": "/api/auth/signup", "destination": "/api/router?_dispatch=auth/signup" },
     { "source": "/api/payments/callback", "destination": "/api/router?_dispatch=payments/callback" },
     { "source": "/api/payments/create", "destination": "/api/router?_dispatch=payments/create" },
     { "source": "/api/payments/status", "destination": "/api/router?_dispatch=payments/status" },

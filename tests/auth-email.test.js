@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { renderEmail, sendResendEmail } = require("../lib/auth-email");
+const { createRecoveryLink, renderEmail, sendResendEmail } = require("../lib/auth-email");
 
 const savedFetch = global.fetch;
 const savedApiKey = process.env.RESEND_API_KEY;
@@ -17,6 +17,39 @@ test("renders recovery email with escaped dynamic URLs and support contact", () 
   assert.match(email.html, /&quot;unsafe&quot;/);
   assert.match(email.html, /help@example\.org/);
   assert.match(email.html, /expires shortly and can only be used once/);
+});
+
+test("sends Supabase recovery redirects in the REST API format", async () => {
+  const savedSupabaseUrl = process.env.SUPABASE_URL;
+  const savedServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  process.env.SUPABASE_URL = "https://supabase.example";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-key";
+  let capturedRequest;
+  global.fetch = async (url, options = {}) => {
+    capturedRequest = { url: String(url), options };
+    return new Response(JSON.stringify({
+      action_link: "https://supabase.example/auth/v1/verify?token=reset-token&type=recovery",
+    }), { status: 200 });
+  };
+
+  try {
+    const redirectTo = "https://shop.example/auth/callback?next=%2Freset-password";
+    const actionLink = await createRecoveryLink("person@example.org", redirectTo);
+    assert.match(actionLink, /reset-token/);
+    assert.equal(capturedRequest.url, "https://supabase.example/auth/v1/admin/generate_link");
+    assert.equal(capturedRequest.options.headers.Authorization, "Bearer test-service-key");
+    assert.deepEqual(JSON.parse(capturedRequest.options.body), {
+      type: "recovery",
+      email: "person@example.org",
+      redirect_to: redirectTo,
+    });
+  } finally {
+    global.fetch = savedFetch;
+    if (savedSupabaseUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = savedSupabaseUrl;
+    if (savedServiceKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    else process.env.SUPABASE_SERVICE_ROLE_KEY = savedServiceKey;
+  }
 });
 
 test("sends only when Resend confirms the configured domain is verified", async () => {

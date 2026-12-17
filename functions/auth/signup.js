@@ -1,0 +1,102 @@
+const { isSameOrigin, sendJson } = require("../../lib/http");
+const {
+  WINDOW_MS,
+  RESET_LIMIT,
+  assertVerifiedSenderDomain,
+  createSignupLink,
+  getEmailConfig,
+  renderEmail,
+  requestIp,
+  sendResendEmail,
+} = require("../../lib/auth-email");
+const { consumeRateLimit } = require("../../lib/auth-rate-limit");
+
+const GENERIC_RESPONSE = {
+  message: "If this address can be registered, you’ll receive an email to confirm your account.",
+};
+
+function signupRedirect(req, redirectTo) {
+  if (typeof redirectTo !== "string" || redirectTo.length > 2048) return null;
+  try {
+    const requested = new URL(redirectTo);
+    const requestOrigin = new URL(req.headers.origin);
+    const configuredRedirect = process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL;
+    const configured = configuredRedirect ? new URL(configuredRedirect) : null;
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.SITE_URL;
+    const siteOrigin = siteUrl ? new URL(siteUrl).origin : null;
+    const allowedOrigins = new Set([requestOrigin.origin, configured?.origin, siteOrigin].filter(Boolean));
+    const allowedPaths = new Set(["/auth/callback", configured?.pathname].filter(Boolean));
+    if (!allowedOrigins.has(requested.origin) || !allowedPaths.has(requested.pathname)) return null;
+    if (requested.searchParams.get("next") !== "/account") return null;
+    if (requested.username || requested.password || requested.hash) return null;
+    return requested.toString();
+  } catch {
+    return null;
+  }
+}
+
+module.exports = async function createAccountWithEmailConfirmation(req, res) {
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return sendJson(res, 405, { error: "Method not allowed." });
+  }
+  if (!isSameOrigin(req)) return sendJson(res, 403, { error: "Request not allowed." });
+
+  try {
+    if (!await consumeRateLimit(`signup:${requestIp(req)}`, RESET_LIMIT, WINDOW_MS)) {
+      return sendJson(res, 429, { error: "Too many attempts. Please wait before trying again." });
+    }
+  } catch (error) {
+    console.error("[auth-email] signup_throttle_unavailable", { name: error?.name || "unknown_error" });
+    return sendJson(res, 503, { error: "Account creation is temporarily unavailable. Please try again later." });
+  }
+
+  const email = String(req.body?.email || "").trim().toLowerCase();
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  const fullName = String(req.body?.fullName || "").trim();
+  const phone = String(req.body?.phone || "").trim();
+  const redirectTo = signupRedirect(req, req.body?.redirectTo);
+  if (
+    email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    || password.length < 8 || password.length > 128
+    || fullName.length < 2 || fullName.length > 120
+    || !/^[+0-9() -]{9,18}$/.test(phone)
+    || !redirectTo
+  ) {
+    return sendJson(res, 400, { error: "Check your details and try again." });
+  }
+
+  try {
+    const emailConfig = getEmailConfig();
+    await assertVerifiedSenderDomain(emailConfig.apiKey, emailConfig.domain);
+    const actionUrl = await createSignupLink({
+      email,
+      password,
+      redirectTo,
+      data: { full_name: fullName, phone_number: phone },
+    });
+    const message = renderEmail("signup", {
+      origin: new URL(req.headers.origin).origin,
+      actionUrl,
+      supportEmail: emailConfig.supportEmail,
+    });
+    await sendResendEmail({ to: email, ...message });
+    return sendJson(res, 202, GENERIC_RESPONSE);
+  } catch (error) {
+    const status = Number(error?.statusCode);
+    const providerCode = String(error?.providerCode || "").toLowerCase();
+    if (error.message === "supabase_signup_link_failed" && ["email_exists", "user_already_exists"].includes(providerCode)) {
+      return sendJson(res, 202, GENERIC_RESPONSE);
+    }
+    if (error.message === "supabase_signup_link_failed" && providerCode === "weak_password") {
+      return sendJson(res, 400, { error: "Choose a stronger password and try again." });
+    }
+    console.error("[auth-email] signup_email_delivery_failed", {
+      category: error?.message || "unknown_error",
+      providerStatus: Number.isFinite(status) ? status : undefined,
+      providerCode: error?.providerCode,
+      requestId: error?.requestId,
+    });
+    return sendJson(res, 503, { error: "Account confirmation is temporarily unavailable. Please try again later." });
+  }
+};

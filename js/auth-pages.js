@@ -52,20 +52,21 @@ async function handleSignUp(form) {
   setBusy(form, true, "Creating your account…");
   showStatus("");
   try {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: authRedirect("/account"),
-        data: { full_name: fullName, phone_number: phone },
-      },
+    const response = await fetch("/api/auth/signup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({
+        email,
+        password,
+        fullName,
+        phone,
+        redirectTo: authRedirect("/account"),
+      }),
     });
-    if (error) throw error;
-    if (data.session) {
-      window.location.assign("/account");
-      return;
-    }
-    showStatus("If this address can be registered, you’ll receive an email to confirm your account.", "success");
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw Object.assign(new Error(result.error || "signup_unavailable"), { status: response.status });
+    showStatus(result.message || "If this address can be registered, you’ll receive an email to confirm your account.", "success");
     form.reset();
   } catch (error) {
     showStatus(authErrorMessage(error, "signup"), "error");
