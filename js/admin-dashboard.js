@@ -6,8 +6,10 @@ const productForm = document.querySelector("[data-product-form]");
 const brandingForm = document.querySelector("[data-branding-form]");
 const productRows = document.querySelector("[data-product-rows]");
 const customerList = document.querySelector("[data-customer-list]");
-const adminData = { products: [], customers: [], orders: [] };
+const adminData = { products: [], customers: [], orders: [], metrics: null };
 const orderStatuses = ["processing", "packed", "out_for_delivery", "delivered", "cancelled"];
+const periodControl = document.querySelector("[data-sales-period]");
+const salesChart = document.querySelector("[data-sales-chart]");
 
 const showStatus = (message, kind = "") => { status.textContent = message; status.dataset.kind = kind; status.hidden = !message; };
 const escapeText = (value) => String(value ?? "").replace(/[&<>\"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[character]);
@@ -87,10 +89,43 @@ async function removeManagedProductImage(imageUrl) {
 }
 
 function renderMetrics() {
-  document.querySelector("[data-metric-products]").textContent = String(adminData.products.filter((product) => product.is_active).length);
-  document.querySelector("[data-metric-stock]").textContent = String(adminData.products.filter((product) => product.is_active && Number(product.stock_quantity) <= 5).length);
-  document.querySelector("[data-metric-customers]").textContent = adminData.customers.length.toLocaleString("en-KE");
-  document.querySelector("[data-metric-orders]").textContent = adminData.orders.length.toLocaleString("en-KE");
+  const metrics = adminData.metrics;
+  document.querySelector("[data-metric-products]").textContent = String(metrics?.total_products ?? adminData.products.filter((product) => product.is_active).length);
+  document.querySelector("[data-metric-stock]").textContent = String(metrics?.low_stock_products ?? adminData.products.filter((product) => product.is_active && Number(product.stock_quantity) <= 5).length);
+  document.querySelector("[data-metric-customers]").textContent = Number(metrics?.total_customers ?? adminData.customers.length).toLocaleString("en-KE");
+  document.querySelector("[data-metric-orders]").textContent = Number(metrics?.total_orders ?? adminData.orders.length).toLocaleString("en-KE");
+  document.querySelector("[data-metric-pending]").textContent = Number(metrics?.pending_orders ?? 0).toLocaleString("en-KE");
+  document.querySelector("[data-metric-sales]").textContent = money(metrics?.total_sales);
+  document.querySelector("[data-metric-today-sales]").textContent = money(metrics?.today_sales);
+}
+
+function renderSalesChart(dailySales = []) {
+  if (!salesChart) return;
+  if (!dailySales.length) {
+    salesChart.innerHTML = '<p class="admin-empty">No completed sales recorded in this period.</p>';
+    return;
+  }
+  const maximum = Math.max(1, ...dailySales.map((point) => Number(point.sales) || 0));
+  salesChart.innerHTML = `<div class="admin-sales-bars">${dailySales.map((point) => {
+    const amount = Math.max(0, Number(point.sales) || 0);
+    const height = amount ? Math.max(3, Math.round((amount / maximum) * 100)) : 0;
+    const dayLabel = new Date(`${point.date}T12:00:00+03:00`).toLocaleDateString("en-KE", { day: "numeric", month: "short", timeZone: "Africa/Nairobi" });
+    return `<div class="admin-sales-day" title="${escapeText(dayLabel)} · ${escapeText(money(amount))}"><div class="admin-sales-track"><span class="admin-sales-bar" style="height:${height}%"></span></div><small>${escapeText(dayLabel)}</small></div>`;
+  }).join("")}</div><div class="admin-sales-axis"><span>${escapeText(money(0))}</span><span>Daily completed sales</span><span>${escapeText(money(maximum))}</span></div>`;
+}
+
+async function loadSalesMetrics() {
+  try {
+    const response = await adminFetch(`/api/admin/metrics?period=${encodeURIComponent(periodControl.value)}`);
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Sales reporting is temporarily unavailable.");
+    adminData.metrics = result.metrics || null;
+    renderMetrics();
+    renderSalesChart(adminData.metrics?.daily_sales || []);
+  } catch (error) {
+    renderSalesChart([]);
+    showStatus(error.message || "Sales reporting is temporarily unavailable.", "error");
+  }
 }
 
 function renderProducts() {
@@ -234,6 +269,7 @@ document.querySelector("[data-close-product]").addEventListener("click", () => p
 document.querySelector("[data-cancel-product]").addEventListener("click", () => productDialog.close());
 document.querySelector("[data-product-filter]").addEventListener("input", renderProducts);
 document.querySelector("[data-customer-filter]").addEventListener("input", renderCustomers);
+periodControl.addEventListener("change", loadSalesMetrics);
 
 productForm.addEventListener("submit", async (event) => {
   event.preventDefault();

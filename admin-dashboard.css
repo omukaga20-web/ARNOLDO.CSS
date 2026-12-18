@@ -58,6 +58,15 @@
 .admin-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
 .admin-section-heading h2 { margin: 0; color: var(--admin-blue-dark); font-size: 1rem; letter-spacing: -.02em; }
 .admin-section-subtitle { margin: 4px 0 0; color: var(--admin-muted); font-size: .7rem; }
+.admin-range-label { margin-left: auto; color: var(--admin-muted); font-size: .68rem; font-weight: 700; }
+.admin-period-select { min-height: 36px; padding: 0 9px; border: 1px solid var(--admin-line); border-radius: 6px; background: #fff; color: var(--admin-ink); font: inherit; font-size: .7rem; }
+.admin-sales-chart { min-height: 190px; padding: 12px 4px 0; overflow-x: auto; }
+.admin-sales-bars { display: flex; min-width: 100%; height: 150px; align-items: stretch; gap: 5px; }
+.admin-sales-day { display: flex; min-width: 20px; flex: 1 0 20px; flex-direction: column; align-items: center; justify-content: flex-end; gap: 7px; }
+.admin-sales-track { display: flex; width: min(100%, 26px); height: 120px; align-items: flex-end; overflow: hidden; border-radius: 5px 5px 2px 2px; background: #f0f4f1; }
+.admin-sales-bar { display: block; width: 100%; min-height: 0; border-radius: 5px 5px 2px 2px; background: var(--admin-green); transition: height .25s ease; }
+.admin-sales-day small { color: var(--admin-muted); font-size: .58rem; white-space: nowrap; }
+.admin-sales-axis { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; color: var(--admin-muted); font-size: .62rem; }
 .admin-section-actions { display: flex; align-items: center; gap: 9px; }
 .admin-search { width: min(240px, 40vw); min-height: 38px; padding: 0 11px; border: 1px solid #ced8e2; border-radius: 6px; background: #fff; color: var(--admin-ink); font-size: .73rem; }
 .admin-search::placeholder { color: #8a98a8; }

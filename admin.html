@@ -33,10 +33,18 @@
 
       <section id="overview" class="admin-heading"><div><p class="admin-eyebrow">STORE OPERATIONS</p><h1>Good day, <span data-admin-name>team</span></h1><p>Here&apos;s what&apos;s happening across your store.</p></div></section>
       <section class="admin-metrics" aria-label="Store summary">
-        <article class="admin-metric"><span class="admin-metric-mark" aria-hidden="true">PR</span><div><small>Products</small><strong data-metric-products>—</strong></div></article>
-        <article class="admin-metric"><span class="admin-metric-mark" aria-hidden="true">ST</span><div><small>Low stock</small><strong data-metric-stock>—</strong></div></article>
+        <article class="admin-metric"><span class="admin-metric-mark" aria-hidden="true">SA</span><div><small>Sales collected</small><strong data-metric-sales>—</strong></div></article>
+        <article class="admin-metric"><span class="admin-metric-mark" aria-hidden="true">TD</span><div><small>Today&apos;s sales</small><strong data-metric-today-sales>—</strong></div></article>
+        <article class="admin-metric"><span class="admin-metric-mark" aria-hidden="true">OR</span><div><small>Orders in range</small><strong data-metric-orders>—</strong></div></article>
+        <article class="admin-metric"><span class="admin-metric-mark" aria-hidden="true">PN</span><div><small>Pending orders</small><strong data-metric-pending>—</strong></div></article>
         <article class="admin-metric"><span class="admin-metric-mark" aria-hidden="true">CU</span><div><small>Customers</small><strong data-metric-customers>—</strong></div></article>
-        <article class="admin-metric"><span class="admin-metric-mark" aria-hidden="true">OR</span><div><small>Orders</small><strong data-metric-orders>—</strong></div></article>
+        <article class="admin-metric"><span class="admin-metric-mark" aria-hidden="true">PR</span><div><small>Active products</small><strong data-metric-products>—</strong></div></article>
+        <article class="admin-metric"><span class="admin-metric-mark" aria-hidden="true">ST</span><div><small>Low stock</small><strong data-metric-stock>—</strong></div></article>
+      </section>
+
+      <section class="admin-section" aria-labelledby="sales-title">
+        <div class="admin-section-heading"><div><p class="admin-eyebrow">PERFORMANCE</p><h2 id="sales-title">Sales performance</h2><p class="admin-section-subtitle">Completed orders only · Africa/Nairobi</p></div><label class="admin-range-label" for="sales-period">Reporting period</label><select id="sales-period" class="admin-period-select" data-sales-period><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="month">This month</option><option value="today">Today</option></select></div>
+        <div class="admin-sales-chart" data-sales-chart role="img" aria-label="Daily completed sales chart"><p class="admin-empty">Loading sales performance…</p></div>
       </section>
 
       <section id="branding" class="admin-section" aria-labelledby="branding-title">
