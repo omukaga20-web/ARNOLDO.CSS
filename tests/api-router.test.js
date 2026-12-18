@@ -22,6 +22,11 @@ function createResponse() {
       this.statusCode = statusCode;
       return this;
     },
+    json(payload) {
+      this.body = JSON.stringify(payload);
+      this.writableEnded = true;
+      return this;
+    },
     end(body = "") {
       this.body = body;
       this.writableEnded = true;
@@ -61,4 +66,14 @@ test("does not dispatch unknown route names", async () => {
 
   assert.equal(res.statusCode, 404);
   assert.deepEqual(JSON.parse(res.body), { error: "API route not found." });
+});
+
+test("inventory endpoint requires an authenticated administrator", async () => {
+  const req = createRequest("/api/router?_dispatch=admin%2Finventory");
+  const res = createResponse();
+
+  await dispatchApiRequest(req, res);
+
+  assert.equal(res.statusCode, 403);
+  assert.deepEqual(JSON.parse(res.body), { error: "Administrator access is required." });
 });

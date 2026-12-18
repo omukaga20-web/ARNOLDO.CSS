@@ -20,6 +20,7 @@
       <nav class="admin-nav" aria-label="Dashboard sections">
         <a href="#overview" aria-current="page"><span class="admin-nav-mark" aria-hidden="true">OV</span>Overview</a>
         <a href="#inventory"><span class="admin-nav-mark" aria-hidden="true">PR</span>Products</a>
+        <a href="#stock-movements"><span class="admin-nav-mark" aria-hidden="true">ST</span>Inventory</a>
         <a href="#customers"><span class="admin-nav-mark" aria-hidden="true">CU</span>Customers</a>
         <a href="#orders"><span class="admin-nav-mark" aria-hidden="true">OR</span>Orders</a>
         <a href="#branding"><span class="admin-nav-mark" aria-hidden="true">BR</span>Branding</a>
@@ -33,10 +34,18 @@
 
       <section id="overview" class="admin-heading"><div><p class="admin-eyebrow">STORE OPERATIONS</p><h1>Good day, <span data-admin-name>team</span></h1><p>Here&apos;s what&apos;s happening across your store.</p></div></section>
       <section class="admin-metrics" aria-label="Store summary">
-        <article class="admin-metric"><span class="admin-metric-mark" aria-hidden="true">PR</span><div><small>Products</small><strong data-metric-products>—</strong></div></article>
-        <article class="admin-metric"><span class="admin-metric-mark" aria-hidden="true">ST</span><div><small>Low stock</small><strong data-metric-stock>—</strong></div></article>
+        <article class="admin-metric"><span class="admin-metric-mark" aria-hidden="true">SA</span><div><small>Sales collected</small><strong data-metric-sales>—</strong></div></article>
+        <article class="admin-metric"><span class="admin-metric-mark" aria-hidden="true">TD</span><div><small>Today&apos;s sales</small><strong data-metric-today-sales>—</strong></div></article>
+        <article class="admin-metric"><span class="admin-metric-mark" aria-hidden="true">OR</span><div><small>Orders in range</small><strong data-metric-orders>—</strong></div></article>
+        <article class="admin-metric"><span class="admin-metric-mark" aria-hidden="true">PN</span><div><small>Pending orders</small><strong data-metric-pending>—</strong></div></article>
         <article class="admin-metric"><span class="admin-metric-mark" aria-hidden="true">CU</span><div><small>Customers</small><strong data-metric-customers>—</strong></div></article>
-        <article class="admin-metric"><span class="admin-metric-mark" aria-hidden="true">OR</span><div><small>Orders</small><strong data-metric-orders>—</strong></div></article>
+        <article class="admin-metric"><span class="admin-metric-mark" aria-hidden="true">PR</span><div><small>Active products</small><strong data-metric-products>—</strong></div></article>
+        <article class="admin-metric"><span class="admin-metric-mark" aria-hidden="true">ST</span><div><small>Low stock</small><strong data-metric-stock>—</strong></div></article>
+      </section>
+
+      <section class="admin-section" aria-labelledby="sales-title">
+        <div class="admin-section-heading"><div><p class="admin-eyebrow">PERFORMANCE</p><h2 id="sales-title">Sales performance</h2><p class="admin-section-subtitle">Completed orders only · Africa/Nairobi</p></div><label class="admin-range-label" for="sales-period">Reporting period</label><select id="sales-period" class="admin-period-select" data-sales-period><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="month">This month</option><option value="today">Today</option></select></div>
+        <div class="admin-sales-chart" data-sales-chart role="img" aria-label="Daily completed sales chart"><p class="admin-empty">Loading sales performance…</p></div>
       </section>
 
       <section id="branding" class="admin-section" aria-labelledby="branding-title">
@@ -52,6 +61,19 @@
         <div class="admin-section-heading"><div><p class="admin-eyebrow">CATALOG</p><h2 id="products-title">Product inventory</h2><p class="admin-section-subtitle">Update prices and stock, or add and remove items from the storefront.</p></div><button class="admin-button" type="button" data-add-product><span aria-hidden="true">+</span> Add product</button></div>
         <div class="admin-section-actions"><label class="sr-only" for="product-filter">Search products</label><input class="admin-search" id="product-filter" type="search" placeholder="Search products or categories" data-product-filter></div>
         <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th scope="col">Product</th><th scope="col">Category</th><th scope="col">Price</th><th scope="col">Stock</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody data-product-rows><tr><td colspan="6">Loading product inventory…</td></tr></tbody></table></div>
+      </section>
+
+      <section id="stock-movements" class="admin-section" aria-labelledby="inventory-title">
+        <div class="admin-section-heading"><div><p class="admin-eyebrow">STOCK CONTROL</p><h2 id="inventory-title">Inventory adjustments</h2><p class="admin-section-subtitle">Record stock received, corrections, or write-offs. Every change is attributed and timestamped.</p></div><button class="admin-button admin-button-secondary" type="button" data-inventory-refresh>Refresh history</button></div>
+        <form class="admin-inventory-form" data-inventory-form>
+          <div class="admin-form-field"><label for="inventory-product">Product</label><select id="inventory-product" name="product_id" required data-inventory-product><option value="">Choose a product</option></select></div>
+          <div class="admin-form-field"><label for="inventory-direction">Adjustment</label><select id="inventory-direction" name="direction" data-inventory-direction><option value="add">Add stock</option><option value="remove">Remove stock</option></select></div>
+          <div class="admin-form-field"><label for="inventory-quantity">Quantity</label><input id="inventory-quantity" name="quantity" type="number" min="1" max="100000" step="1" required inputmode="numeric"></div>
+          <div class="admin-form-field"><label for="inventory-reason">Reason</label><input id="inventory-reason" name="reason" maxlength="300" placeholder="e.g. Supplier delivery, stock count" required></div>
+          <button class="admin-button" type="submit" data-inventory-submit>Apply adjustment</button>
+        </form>
+        <div class="admin-inventory-summary" aria-live="polite" data-inventory-summary></div>
+        <div class="admin-table-wrap"><table class="admin-table admin-movement-table"><thead><tr><th scope="col">Product</th><th scope="col">Previous</th><th scope="col">Change</th><th scope="col">New stock</th><th scope="col">Reason</th><th scope="col">Administrator</th><th scope="col">Date</th></tr></thead><tbody data-inventory-rows><tr><td colspan="7" class="admin-empty">Loading stock history…</td></tr></tbody></table></div>
       </section>
 
       <section id="customers" class="admin-section" aria-labelledby="customers-title">
