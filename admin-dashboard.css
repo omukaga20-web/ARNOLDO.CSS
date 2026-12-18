@@ -69,6 +69,17 @@
 .admin-sales-axis { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; color: var(--admin-muted); font-size: .62rem; }
 .admin-section-actions { display: flex; align-items: center; gap: 9px; }
 .admin-search { width: min(240px, 40vw); min-height: 38px; padding: 0 11px; border: 1px solid #ced8e2; border-radius: 6px; background: #fff; color: var(--admin-ink); font-size: .73rem; }
+.admin-inventory-form { display: grid; grid-template-columns: minmax(170px, 1.2fr) minmax(130px, .8fr) minmax(100px, .55fr) minmax(200px, 1.4fr) auto; align-items: end; gap: 10px; margin-bottom: 14px; padding: 14px; border: 1px solid #eaf0f4; border-radius: 8px; background: #fbfcfd; }
+.admin-inventory-form .admin-form-field { gap: 5px; }
+.admin-inventory-form .admin-form-field label { color: var(--admin-muted); font-size: .65rem; font-weight: 750; }
+.admin-inventory-form input, .admin-inventory-form select { width: 100%; min-width: 0; min-height: 39px; padding: 0 9px; border: 1px solid #d0dae3; border-radius: 5px; background: #fff; color: var(--admin-ink); font: inherit; font-size: .72rem; }
+.admin-inventory-form .admin-button { white-space: nowrap; }
+.admin-inventory-summary { min-height: 0; margin-bottom: 8px; color: var(--admin-green); font-size: .72rem; font-weight: 750; }
+.admin-inventory-summary:empty { display: none; }
+.admin-movement-table { min-width: 760px; }
+.admin-movement-delta { font-weight: 850; }
+.admin-movement-delta[data-direction="up"] { color: var(--admin-green); }
+.admin-movement-delta[data-direction="down"] { color: var(--admin-red); }
 .admin-search::placeholder { color: #8a98a8; }
 .admin-table-wrap { width: 100%; overflow-x: auto; }
 .admin-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .73rem; }
@@ -163,6 +174,10 @@
   .admin-section-heading { align-items: flex-start; flex-direction: column; margin-bottom: 12px; }
   .admin-section-heading h2 { font-size: .94rem; }
   .admin-section-actions { width: 100%; align-items: stretch; flex-direction: column; }
+  .admin-inventory-form { grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 11px; }
+  .admin-inventory-form .admin-button { width: 100%; min-height: 40px; }
+  .admin-inventory-form input, .admin-inventory-form select { min-height: 41px; }
+  .admin-inventory-form .admin-form-field { grid-column: auto; }
   .admin-search { width: 100%; min-height: 39px; font-size: .71rem; }
   .admin-section-actions .admin-button { min-height: 39px; align-self: flex-start; flex: 0 0 auto; padding-inline: 10px; font-size: .68rem; }
   .admin-table { min-width: 540px; font-size: .68rem; }

@@ -10,6 +10,11 @@ const adminData = { products: [], customers: [], orders: [], metrics: null };
 const orderStatuses = ["processing", "packed", "out_for_delivery", "delivered", "cancelled"];
 const periodControl = document.querySelector("[data-sales-period]");
 const salesChart = document.querySelector("[data-sales-chart]");
+const inventoryForm = document.querySelector("[data-inventory-form]");
+const inventoryRows = document.querySelector("[data-inventory-rows]");
+const inventoryProduct = document.querySelector("[data-inventory-product]");
+const inventorySummary = document.querySelector("[data-inventory-summary]");
+let inventoryMovements = [];
 
 const showStatus = (message, kind = "") => { status.textContent = message; status.dataset.kind = kind; status.hidden = !message; };
 const escapeText = (value) => String(value ?? "").replace(/[&<>\"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[character]);
@@ -142,6 +147,43 @@ function renderProducts() {
     </tr>`;
   }).join("") : '<tr><td colspan="6" class="admin-empty">No products match that search.</td></tr>';
   renderMetrics();
+  renderInventoryProducts();
+}
+
+function renderInventoryProducts() {
+  const selectedId = inventoryProduct.value;
+  const products = [...adminData.products].sort((left, right) => left.name.localeCompare(right.name));
+  inventoryProduct.innerHTML = '<option value="">Choose a product</option>' + products.map((product) => {
+    const quantity = Number(product.stock_quantity) || 0;
+    const stockState = quantity === 0 ? " · Out of stock" : quantity <= 5 ? " · Low stock" : "";
+    return `<option value="${escapeText(product.id)}">${escapeText(product.name)} · ${quantity} available${stockState}</option>`;
+  }).join("");
+  if (products.some((product) => product.id === selectedId)) inventoryProduct.value = selectedId;
+}
+
+function renderInventoryMovements() {
+  inventoryRows.innerHTML = inventoryMovements.length ? inventoryMovements.map((movement) => {
+    const upward = Number(movement.adjustment) > 0;
+    const change = `${upward ? "+" : ""}${Number(movement.adjustment)}`;
+    return `<tr><td><strong>${escapeText(movement.product_name)}</strong></td><td>${Number(movement.previous_quantity)}</td><td><span class="admin-movement-delta" data-direction="${upward ? "up" : "down"}">${escapeText(change)}</span></td><td>${Number(movement.new_quantity)}</td><td>${escapeText(movement.reason)}</td><td>${escapeText(movement.administrator_email)}</td><td>${date(movement.created_at)}</td></tr>`;
+  }).join("") : '<tr><td colspan="7" class="admin-empty">No stock adjustments recorded yet.</td></tr>';
+}
+
+async function loadInventory() {
+  try {
+    const response = await adminFetch("/api/admin/inventory");
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Inventory history could not be loaded.");
+    inventoryMovements = Array.isArray(result.movements) ? result.movements : [];
+    renderInventoryMovements();
+    renderInventoryProducts();
+    const lowStock = adminData.products.filter((product) => product.is_active && Number(product.stock_quantity) > 0 && Number(product.stock_quantity) <= 5).length;
+    const outOfStock = adminData.products.filter((product) => product.is_active && Number(product.stock_quantity) === 0).length;
+    inventorySummary.textContent = `${lowStock} low-stock ${lowStock === 1 ? "item" : "items"} · ${outOfStock} out of stock`;
+  } catch (error) {
+    inventoryRows.innerHTML = '<tr><td colspan="7" class="admin-empty">Stock history is temporarily unavailable. Refresh to try again.</td></tr>';
+    showStatus(error.message || "Inventory history could not be loaded.", "error");
+  }
 }
 
 function renderCustomers() {
@@ -221,6 +263,7 @@ async function initialize() {
   document.querySelector("[data-admin-avatar]").textContent = email.slice(0, 1).toUpperCase();
   try {
     await Promise.all([loadDashboard(), loadBranding()]);
+    await loadInventory();
   } catch (error) {
     if (error.message === "Administrator access is required.") showStatus("This account does not have administrator access.", "error");
     else showStatus("Store data is temporarily unavailable. Refresh to try again.", "error");
@@ -270,6 +313,43 @@ document.querySelector("[data-cancel-product]").addEventListener("click", () => 
 document.querySelector("[data-product-filter]").addEventListener("input", renderProducts);
 document.querySelector("[data-customer-filter]").addEventListener("input", renderCustomers);
 periodControl.addEventListener("change", loadSalesMetrics);
+document.querySelector("[data-inventory-refresh]").addEventListener("click", loadInventory);
+
+inventoryForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const formData = new FormData(inventoryForm);
+  const quantity = Number(formData.get("quantity"));
+  const adjustment = formData.get("direction") === "remove" ? -quantity : quantity;
+  const product = adminData.products.find((item) => item.id === formData.get("product_id"));
+  if (!product) { showStatus("Choose a product to adjust.", "error"); return; }
+  if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000) {
+    showStatus("Enter a whole-number quantity between 1 and 100,000.", "error");
+    return;
+  }
+  if (Number(product.stock_quantity) + adjustment < 0) {
+    showStatus("The removal exceeds the current stock. Refresh inventory and try again.", "error");
+    return;
+  }
+
+  const button = document.querySelector("[data-inventory-submit]");
+  button.disabled = true;
+  try {
+    const response = await adminFetch("/api/admin/inventory", {
+      method: "POST",
+      body: JSON.stringify({ product_id: product.id, adjustment, reason: String(formData.get("reason") || "").trim() }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Stock adjustment could not be applied.");
+    const updated = adminData.products.find((item) => item.id === product.id);
+    if (updated && Number.isInteger(result.adjustment?.new_quantity)) updated.stock_quantity = result.adjustment.new_quantity;
+    inventoryForm.reset();
+    inventorySummary.textContent = `${product.name} updated: ${result.adjustment.previous_quantity} → ${result.adjustment.new_quantity} units.`;
+    showStatus("Stock adjustment recorded.", "success");
+    await Promise.allSettled([loadDashboard(), loadInventory()]);
+  } catch (error) {
+    showStatus(error.message || "Stock adjustment could not be applied. Try again.", "error");
+  } finally { button.disabled = false; }
+});
 
 productForm.addEventListener("submit", async (event) => {
   event.preventDefault();

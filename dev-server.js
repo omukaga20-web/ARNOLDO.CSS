@@ -22,6 +22,7 @@ const apiHandlers = new Map([
   ["/api/auth/signup", require("./functions/auth/signup")],
   ["/api/products", require("./functions/storefront")],
   ["/api/admin/customers", require("./functions/admin/customers")],
+  ["/api/admin/inventory", require("./functions/admin/inventory")],
   ["/api/admin/products", require("./functions/admin/products")],
   ["/api/admin/users", require("./functions/admin/users")],
   ["/api/admin/uploads", require("./functions/admin/uploads")],
