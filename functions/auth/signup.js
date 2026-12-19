@@ -12,7 +12,7 @@ const {
 const { consumeRateLimit } = require("../../lib/auth-rate-limit");
 
 const GENERIC_RESPONSE = {
-  message: "If this address can be registered, you’ll receive an email to confirm your account.",
+  message: "If this address can be registered, you’ll receive a confirmation email. If you already have an account, sign in or reset your password.",
 };
 
 function signupRedirect(req, redirectTo) {
@@ -55,12 +55,14 @@ module.exports = async function createAccountWithEmailConfirmation(req, res) {
   const password = typeof req.body?.password === "string" ? req.body.password : "";
   const fullName = String(req.body?.fullName || "").trim();
   const phone = String(req.body?.phone || "").trim();
+  const termsAccepted = req.body?.terms === true;
   const redirectTo = signupRedirect(req, req.body?.redirectTo);
   if (
     email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
     || password.length < 8 || password.length > 128
     || fullName.length < 2 || fullName.length > 120
     || !/^[+0-9() -]{9,18}$/.test(phone)
+    || !termsAccepted
     || !redirectTo
   ) {
     return sendJson(res, 400, { error: "Check your details and try again." });
