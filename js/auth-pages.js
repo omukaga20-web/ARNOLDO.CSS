@@ -9,6 +9,7 @@ const showStatus = (message, kind = "") => {
 };
 
 const setBusy = (form, busy, label) => {
+  form.dataset.busy = String(busy);
   const button = form.querySelector('button[type="submit"]');
   if (!button) return;
   if (busy) {
@@ -45,7 +46,9 @@ async function handleSignUp(form) {
   const email = String(values.get("email") || "").trim().toLowerCase();
   const password = String(values.get("password") || "");
   const confirmPassword = String(values.get("confirmPassword") || "");
+  const termsAccepted = values.get("terms") === "on";
 
+  if (!form.reportValidity()) return;
   if (password !== confirmPassword) return showStatus("Your passwords do not match.", "error");
   if (password.length < 8) return showStatus("Use a password with at least 8 characters.", "error");
 
@@ -61,12 +64,13 @@ async function handleSignUp(form) {
         password,
         fullName,
         phone,
+        terms: termsAccepted,
         redirectTo: authRedirect("/account"),
       }),
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw Object.assign(new Error(result.error || "signup_unavailable"), { status: response.status });
-    showStatus(result.message || "If this address can be registered, you’ll receive an email to confirm your account.", "success");
+    showStatus(result.message || "If this address can be registered, you’ll receive a confirmation email. If you already have an account, sign in or reset your password.", "success");
     form.reset();
   } catch (error) {
     showStatus(authErrorMessage(error, "signup"), "error");
@@ -205,6 +209,7 @@ async function handleCallback() {
 document.querySelectorAll("[data-auth-form]").forEach((form) => {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
+    if (form.dataset.busy === "true") return;
     const action = form.dataset.authForm;
     if (action === "signup") void handleSignUp(form);
     if (action === "login") void handleLogin(form);
