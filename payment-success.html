@@ -53,7 +53,21 @@
       (async () => {
         for (let attempt = 0; attempt < 15; attempt += 1) {
           try {
-            const response = await fetch(`/api/payments/status?reference=${encodeURIComponent(reference)}`, { cache: "no-store" });
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session?.access_token) {
+              title.textContent = "Sign in to check payment status";
+              copy.textContent = "The signed-in account that placed this order is required to view its status.";
+              return;
+            }
+            const response = await fetch(`/api/payments/status?reference=${encodeURIComponent(reference)}`, {
+              cache: "no-store",
+              headers: { Authorization: `Bearer ${session.access_token}` },
+            });
+            if (response.status === 401 || response.status === 404) {
+              title.textContent = "We couldn’t verify this checkout";
+              copy.textContent = "Sign in with the account used for this order, then check your order history.";
+              return;
+            }
             const result = await response.json();
             if (response.ok && result.status === "completed") {
               title.textContent = "Payment confirmed";

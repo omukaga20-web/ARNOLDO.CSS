@@ -44,6 +44,7 @@ module.exports = async function darajaCallback(req, res) {
     resultDescription: outcome.resultDescription,
     amount: outcome.status === "completed" ? order.amount : null,
     mpesaReceipt: outcome.receipt,
+    mpesaTransactionDate: outcome.transactionDate,
   };
 
   if (order.status !== "completed") {
@@ -61,7 +62,11 @@ module.exports = async function darajaCallback(req, res) {
     const [savedOrder] = await db.select({ status: paymentOrders.status })
       .from(paymentOrders)
       .where(eq(paymentOrders.checkoutRequestId, checkoutRequestId)).limit(1);
-    await updateCustomerOrder(order.externalReference, savedOrder?.status || outcome.status);
+    await updateCustomerOrder(order.externalReference, savedOrder?.status || outcome.status, outcome.status === "completed" ? {
+      receipt: outcome.receipt,
+      checkoutRequestId,
+      transactionDate: outcome.transactionDate,
+    } : null);
   } catch {
     return sendJson(res, 503, { error: "The verified result could not be synchronized to the customer order yet." });
   }

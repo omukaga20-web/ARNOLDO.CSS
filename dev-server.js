@@ -13,6 +13,8 @@ try {
 const apiHandlers = new Map([
   ["/api/payments/create", require("./functions/payments/create")],
   ["/api/payments/status", require("./functions/payments/status")],
+  ["/api/support/chat", require("./functions/support/chat")],
+  ["/api/support/escalate", require("./functions/support/chat")],
   ["/api/payments/callback", require("./functions/payments/callback")],
   ["/api/payments/stripe-create", require("./functions/payments/stripe-create")],
   ["/api/payments/stripe-webhook", require("./functions/payments/stripe-webhook")],
