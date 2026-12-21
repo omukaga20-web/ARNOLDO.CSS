@@ -1,6 +1,4 @@
-const { eq } = require("drizzle-orm");
-const { db } = require("../../lib/db");
-const { paymentOrders } = require("../../lib/schema");
+const { adminRequest, getSignedInUser } = require("../../lib/customer-account");
 const { sendJson } = require("../../lib/http");
 
 module.exports = async function getPaymentStatus(req, res) {
@@ -14,13 +12,13 @@ module.exports = async function getPaymentStatus(req, res) {
     return sendJson(res, 400, { error: "Invalid checkout reference." });
   }
 
-  const [order] = await db.select().from(paymentOrders)
-    .where(eq(paymentOrders.externalReference, reference)).limit(1);
+  const user = await getSignedInUser(req);
+  if (!user) return sendJson(res, 401, { error: "Sign in to view this payment status." });
+  const [order] = await adminRequest(`customer_orders?reference=eq.${encodeURIComponent(reference)}&user_id=eq.${encodeURIComponent(user.id)}&select=reference,payment_status&limit=1`);
   if (!order) return sendJson(res, 404, { error: "Checkout not found." });
 
   return sendJson(res, 200, {
-    reference: order.externalReference,
-    status: order.status,
-    amount: order.amount,
+    reference: order.reference,
+    status: order.payment_status,
   });
 };

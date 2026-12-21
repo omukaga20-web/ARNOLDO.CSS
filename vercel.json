@@ -24,13 +24,16 @@
     { "source": "/api/payments/callback", "destination": "/api/router?_dispatch=payments/callback" },
     { "source": "/api/payments/create", "destination": "/api/router?_dispatch=payments/create" },
     { "source": "/api/payments/status", "destination": "/api/router?_dispatch=payments/status" },
+    { "source": "/api/support/chat", "destination": "/api/router?_dispatch=support/chat" },
+    { "source": "/api/support/escalate", "destination": "/api/router?_dispatch=support/escalate" },
     { "source": "/api/payments/stripe-create", "destination": "/api/router?_dispatch=payments/stripe-create" },
     { "source": "/api/payments/stripe-webhook", "destination": "/api/router?_dispatch=payments/stripe-webhook" },
     { "source": "/api/storefront", "destination": "/api/router?_dispatch=storefront" }
   ],
   "functions": {
     "api/router.js": {
-      "maxDuration": 30
+      "maxDuration": 30,
+      "includeFiles": ".v0-cms/support/**/*.md"
     }
   },
   "headers": [

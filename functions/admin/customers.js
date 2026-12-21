@@ -17,7 +17,7 @@ module.exports = async function adminCustomers(req, res) {
     if (req.method === "GET") {
       const [customers, orders] = await Promise.all([
         adminRequest("customer_profiles?select=user_id,email,full_name,phone_number,created_at&order=created_at.desc&limit=100"),
-        adminRequest("customer_orders?select=id,user_id,reference,amount,items,payment_method,payment_status,order_status,phone_number,created_at&order=created_at.desc&limit=100"),
+        adminRequest("customer_orders?select=id,user_id,reference,amount,items,payment_method,payment_status,order_status,phone_number,mpesa_receipt_number,mpesa_transaction_date,payment_verified_at,created_at&order=created_at.desc&limit=100"),
       ]);
       return sendJson(res, 200, { customers, orders });
     }

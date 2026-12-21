@@ -35,6 +35,7 @@ test("accepts only a provider-confirmed callback matching the saved order", () =
       { Name: "Amount", Value: 500 },
       { Name: "MpesaReceiptNumber", Value: "QAB12C3DEF" },
       { Name: "PhoneNumber", Value: 254712345678 },
+      { Name: "TransactionDate", Value: 20261216120706 },
     ] },
   };
   const verified = {
@@ -44,7 +45,14 @@ test("accepts only a provider-confirmed callback matching the saved order", () =
     ResultDesc: "Processed",
   };
 
-  assert.equal(validateDarajaCallback(callback, verified, order).status, "completed");
+  const outcome = validateDarajaCallback(callback, verified, order);
+  assert.equal(outcome.status, "completed");
+  assert.equal(outcome.receipt, "QAB12C3DEF");
+  assert.equal(outcome.transactionDate, "2026-12-16T09:07:06.000Z");
+  assert.equal(validateDarajaCallback({
+    ...callback,
+    CallbackMetadata: { Item: callback.CallbackMetadata.Item.filter((item) => item.Name !== "TransactionDate") },
+  }, verified, order), null);
   assert.equal(validateDarajaCallback({ ...callback, ResultCode: 1032 }, verified, order), null);
   assert.equal(validateDarajaCallback({
     ...callback,

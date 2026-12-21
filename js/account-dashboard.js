@@ -62,13 +62,15 @@ async function loadAddresses() {
 }
 
 async function loadOrders() {
-  const { data, error } = await supabase.from("customer_orders").select("reference,amount,items,payment_method,payment_status,order_status,created_at").order("created_at", { ascending: false }).limit(20);
+  const { data, error } = await supabase.from("customer_orders").select("reference,amount,items,payment_method,payment_status,order_status,mpesa_receipt_number,mpesa_transaction_date,created_at").order("created_at", { ascending: false }).limit(20);
   if (error) throw error;
   const list = document.querySelector("[data-order-list]");
   list.innerHTML = data.length ? data.map((order) => {
     const date = new Intl.DateTimeFormat("en-KE", { dateStyle: "medium" }).format(new Date(order.created_at));
     const itemSummary = (Array.isArray(order.items) ? order.items : []).map((item) => `${escapeText(item.quantity)} × ${escapeText(item.name)}`).join(", ");
-    return `<article class="order-row"><div class="order-row-main"><div><strong>Order ${escapeText(order.reference.slice(0, 8).toUpperCase())}</strong><small>${date} · ${escapeText(itemSummary || "Items")}</small></div><strong>${money(order.amount)}</strong></div><div class="order-meta"><span class="status-pill status-${escapeText(order.payment_status)}">Payment: ${escapeText(order.payment_status)}</span><span class="status-pill status-neutral">${escapeText(order.order_status.replaceAll("_", " "))}</span><span class="status-pill status-neutral">${escapeText(order.payment_method.toUpperCase())}</span></div></article>`;
+    const receipt = order.mpesa_receipt_number ? `<span class="status-pill status-neutral">M-Pesa receipt: ${escapeText(order.mpesa_receipt_number)}</span>` : "";
+    const transactionDate = order.mpesa_transaction_date ? `<span class="status-pill status-neutral">Verified: ${escapeText(new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" }).format(new Date(order.mpesa_transaction_date)))}</span>` : "";
+    return `<article class="order-row"><div class="order-row-main"><div><strong>Order ${escapeText(order.reference.slice(0, 8).toUpperCase())}</strong><small>${date} · ${escapeText(itemSummary || "Items")}</small></div><strong>${money(order.amount)}</strong></div><div class="order-meta"><span class="status-pill status-${escapeText(order.payment_status)}">Payment: ${escapeText(order.payment_status)}</span><span class="status-pill status-neutral">${escapeText(order.order_status.replaceAll("_", " "))}</span><span class="status-pill status-neutral">${escapeText(order.payment_method.toUpperCase())}</span>${receipt}${transactionDate}</div></article>`;
   }).join("") : '<p class="empty-state">Your orders will appear here after you check out while signed in.</p>';
 }
 
