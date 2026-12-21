@@ -94,7 +94,7 @@ test("creates a confirmation link and delivers it through Resend without exposin
     assert.equal(signupBody.redirect_to, "https://shop.example/auth/callback?next=%2Faccount");
     assert.deepEqual(signupBody.data, {
       full_name: "Amina Wanjiku",
-      phone_number: "+254 712 345 678",
+      phone_number: "+254712345678",
     });
     const resendBody = JSON.parse(resendRequest.options.body);
     assert.deepEqual(resendBody.to, ["shopper@example.org"]);
@@ -107,6 +107,33 @@ test("creates a confirmation link and delivers it through Resend without exposin
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
     }
+  }
+});
+
+test("rejects non-Kenyan phone formats and email addresses before calling providers", async () => {
+  let called = false;
+  global.fetch = async () => {
+    called = true;
+    throw new Error("unexpected_provider_call");
+  };
+
+  try {
+    for (const phone of ["shopper@example.org", "1234567890", "+254 212 345 678"]) {
+      const res = createResponse();
+      await createAccountWithEmailConfirmation(createRequest({
+        email: "shopper@example.org",
+        password: "a-secure-password",
+        fullName: "Amina Wanjiku",
+        phone,
+        terms: true,
+        redirectTo: "https://shop.example/auth/callback?next=%2Faccount",
+      }), res);
+      assert.equal(res.statusCode, 400);
+      assert.match(res.body.error, /valid Kenyan phone number/);
+    }
+    assert.equal(called, false);
+  } finally {
+    global.fetch = savedFetch;
   }
 });
 

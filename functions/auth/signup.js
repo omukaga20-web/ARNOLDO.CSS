@@ -10,6 +10,7 @@ const {
   sendResendEmail,
 } = require("../../lib/auth-email");
 const { consumeRateLimit } = require("../../lib/auth-rate-limit");
+const { normalizeKenyanPhone } = require("../../lib/kenyan-phone");
 
 const GENERIC_RESPONSE = {
   message: "If this address can be registered, you’ll receive a confirmation email. If you already have an account, sign in or reset your password.",
@@ -54,19 +55,23 @@ module.exports = async function createAccountWithEmailConfirmation(req, res) {
   const email = String(req.body?.email || "").trim().toLowerCase();
   const password = typeof req.body?.password === "string" ? req.body.password : "";
   const fullName = String(req.body?.fullName || "").trim();
-  const phone = String(req.body?.phone || "").trim();
+  const phone = normalizeKenyanPhone(req.body?.phone);
   const termsAccepted = req.body?.terms === true;
   const redirectTo = signupRedirect(req, req.body?.redirectTo);
-  if (
-    email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-    || password.length < 8 || password.length > 128
-    || fullName.length < 2 || fullName.length > 120
-    || !/^[+0-9() -]{9,18}$/.test(phone)
-    || !termsAccepted
-    || !redirectTo
-  ) {
-    return sendJson(res, 400, { error: "Check your details and try again." });
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return sendJson(res, 400, { error: "Enter a valid email address." });
   }
+  if (password.length < 8 || password.length > 128) {
+    return sendJson(res, 400, { error: "Choose a password between 8 and 128 characters." });
+  }
+  if (fullName.length < 2 || fullName.length > 120) {
+    return sendJson(res, 400, { error: "Enter a name between 2 and 120 characters." });
+  }
+  if (!phone) {
+    return sendJson(res, 400, { error: "Enter a valid Kenyan phone number, such as 0712 345 678 or +254 712 345 678." });
+  }
+  if (!termsAccepted) return sendJson(res, 400, { error: "Accept the terms and conditions to create an account." });
+  if (!redirectTo) return sendJson(res, 400, { error: "The confirmation link could not be prepared. Refresh the page and try again." });
 
   try {
     const emailConfig = getEmailConfig();
