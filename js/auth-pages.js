@@ -21,6 +21,15 @@ const setBusy = (form, busy, label) => {
   button.disabled = busy;
 };
 
+function normalizeKenyanPhone(value) {
+  const input = typeof value === "string" ? value.trim() : "";
+  if (!input || !/^[+0-9()\s-]+$/.test(input)) return null;
+
+  const compact = input.replace(/[()\s-]/g, "");
+  const match = compact.match(/^(?:0|\+?254)([17]\d{8})$/);
+  return match ? `+254${match[1]}` : null;
+}
+
 function safeNextPath(value, fallback = "/account") {
   return typeof value === "string" && value.startsWith("/") && !value.startsWith("//")
     ? value
@@ -34,6 +43,9 @@ function authErrorMessage(error, context) {
   if (code === "over_email_send_rate_limit" || statusCode === 429) return "Too many attempts. Please wait a little and try again.";
   if (code === "email_address_invalid") return "Enter a valid email address.";
   if (context === "login" && ["invalid_credentials", "user_not_found", "invalid_grant"].includes(code)) return "The email/phone or password is incorrect.";
+  if (context === "signup" && Number.isInteger(statusCode) && statusCode >= 400 && statusCode < 600 && error.message && error.message !== "signup_unavailable") {
+    return error.message;
+  }
   return context === "login"
     ? "We couldn’t sign you in. Check your details and try again."
     : "We couldn’t complete that request. Please try again.";
@@ -47,7 +59,11 @@ async function handleSignUp(form) {
   const password = String(values.get("password") || "");
   const confirmPassword = String(values.get("confirmPassword") || "");
   const termsAccepted = values.get("terms") === "on";
+  const normalizedPhone = normalizeKenyanPhone(phone);
 
+  if (!normalizedPhone) {
+    return showStatus("Enter a valid Kenyan phone number, such as 0712 345 678 or +254 712 345 678.", "error");
+  }
   if (!form.reportValidity()) return;
   if (password !== confirmPassword) return showStatus("Your passwords do not match.", "error");
   if (password.length < 8) return showStatus("Use a password with at least 8 characters.", "error");
@@ -63,7 +79,7 @@ async function handleSignUp(form) {
         email,
         password,
         fullName,
-        phone,
+        phone: normalizedPhone,
         terms: termsAccepted,
         redirectTo: authRedirect("/account"),
       }),

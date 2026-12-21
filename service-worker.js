@@ -1,4 +1,4 @@
-const CACHE_NAME = "mysupermarket-shell-v6";
+const CACHE_NAME = "mysupermarket-shell-v7";
 const OFFLINE_URL = "/offline.html";
 const APP_SHELL = [
   "/",
