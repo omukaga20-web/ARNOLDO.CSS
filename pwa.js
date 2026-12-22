@@ -27,14 +27,14 @@
     installButton.addEventListener("click", async () => {
       if (isInstalled) {
         helpTitle.textContent = "You’re already using the app";
-        helpCopy.textContent = "MySupermarket is installed on this device. Open it from your home screen for the full-screen app experience.";
+        helpCopy.textContent = "FAIDI STORES is installed on this device. Open it from your home screen for the full-screen app experience.";
         helpDialog?.showModal();
       } else if (installPrompt) {
         installPrompt.prompt();
         await installPrompt.userChoice;
         installPrompt = null;
       } else {
-        helpTitle.textContent = isIOS ? "Add MySupermarket on iPhone or iPad" : isAndroid ? "Install MySupermarket on Android" : "Install MySupermarket";
+        helpTitle.textContent = isIOS ? "Add FAIDI STORES on iPhone or iPad" : isAndroid ? "Install FAIDI STORES on Android" : "Install FAIDI STORES";
         helpCopy.innerHTML = isIOS
           ? 'In Safari, tap the <strong>Share</strong> button, choose <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.'
           : isAndroid

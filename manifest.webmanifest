@@ -1,14 +1,14 @@
 {
   "id": "/",
-  "name": "MySupermarket",
-  "short_name": "MySupermarket",
-  "description": "Shop fresh groceries and everyday essentials from MySupermarket, Nairobi’s trusted online supermarket.",
+  "name": "FAIDI STORES",
+  "short_name": "FAIDI STORES",
+  "description": "Quality products. Great value. Great prices. Convenience Shopping.",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "background_color": "#f6f7f8",
-  "theme_color": "#063b76",
+  "theme_color": "#16432f",
   "orientation": "any",
   "icons": [
     {

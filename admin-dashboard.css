@@ -1,9 +1,9 @@
 :root {
   --admin-ink: #172a42;
   --admin-muted: #718096;
-  --admin-blue: #0a4b83;
-  --admin-blue-dark: #082f57;
-  --admin-green: #237454;
+  --admin-blue: #1f704a;
+  --admin-blue-dark: #16432f;
+  --admin-green: #1f704a;
   --admin-red: #b52f3d;
   --admin-line: #e3e9ef;
   --admin-paper: #f4f7fa;
@@ -13,14 +13,14 @@
 .admin-sidebar { position: sticky; top: 0; display: flex; width: 244px; height: 100vh; flex: 0 0 244px; flex-direction: column; padding: 24px 16px 18px; background: var(--admin-blue-dark); color: #fff; }
 .admin-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 27px; color: #fff; text-decoration: none; font-size: .98rem; font-weight: 900; letter-spacing: -.03em; }
 .admin-brand .brand-mark { width: 35px; height: 35px; }
-.admin-brand span span { color: #f4bd45; }
+.admin-brand span span { color: #d6aa3f; }
 .admin-sidebar-label { margin: 0 10px 9px; color: #9db4cb; font-size: .62rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
 .admin-nav { display: flex; flex-direction: column; gap: 4px; }
 .admin-nav a { display: flex; min-height: 43px; align-items: center; gap: 11px; padding: 0 12px; border-radius: 7px; color: #dce7f2; font-size: .81rem; font-weight: 700; text-decoration: none; }
 .admin-nav a:hover, .admin-nav a[aria-current="page"] { background: rgba(255,255,255,.12); color: #fff; }
 .admin-nav-mark { display: grid; width: 21px; height: 21px; place-items: center; border: 1px solid rgba(255,255,255,.32); border-radius: 6px; font-size: .67rem; }
 .admin-sidebar-footer { display: flex; margin-top: auto; align-items: center; gap: 10px; padding: 15px 8px 0; border-top: 1px solid rgba(255,255,255,.14); }
-.admin-avatar { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #f4bd45; color: #183451; font-size: .75rem; font-weight: 900; }
+.admin-avatar { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #d6aa3f; color: #183451; font-size: .75rem; font-weight: 900; }
 .admin-sidebar-footer strong, .admin-sidebar-footer small { display: block; max-width: 155px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .admin-sidebar-footer strong { font-size: .72rem; }
 .admin-sidebar-footer small { margin-top: 3px; color: #a8bbcf; font-size: .64rem; }

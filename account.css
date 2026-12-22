@@ -34,13 +34,13 @@
 .auth-status[data-kind="success"], .dashboard-status[data-kind="success"] { border-color: #b8ddc5; background: #f1fbf4; color: #256340; }
 .auth-switch { margin: 19px 0 0; color: var(--muted); font-size: .8rem; text-align: center; }
 .auth-switch a { color: var(--blue); font-weight: 800; text-decoration: none; }
-.account-auth-aside { display: flex; min-height: 100%; flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: clamp(26px, 5vw, 48px); background: linear-gradient(145deg, #063b76, #0754a5 80%); color: white; }
+.account-auth-aside { display: flex; min-height: 100%; flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: clamp(26px, 5vw, 48px); background: linear-gradient(145deg, #16432f, #1f704a 80%); color: white; }
 .account-auth-aside::before { width: 52px; height: 5px; margin-bottom: auto; border-radius: 5px; background: var(--yellow); content: ""; }
 .aside-kicker { margin: 44px 0 10px; color: var(--yellow); font-size: .67rem; font-weight: 900; letter-spacing: .12em; }
 .account-auth-aside h2 { margin: 0; font-size: clamp(1.75rem, 3.2vw, 2.5rem); font-weight: 900; letter-spacing: -.045em; line-height: 1.08; }
 .account-auth-aside p { max-width: 330px; margin: 13px 0 22px; color: rgba(255,255,255,.85); font-size: .85rem; line-height: 1.6; }
 .account-auth-aside a { color: var(--yellow); font-size: .8rem; font-weight: 800; text-decoration: none; }
-.login-aside { background: linear-gradient(145deg, #074b91, #063b76 85%); }
+.login-aside { background: linear-gradient(145deg, #1f704a, #16432f 85%); }
 .callback-layout { margin-top: 28px; }
 .auth-link-button { box-sizing: border-box; }
 .account-actions { display: flex; align-items: center; gap: 14px; }

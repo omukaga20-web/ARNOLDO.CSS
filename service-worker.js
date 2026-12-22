@@ -1,4 +1,4 @@
-const CACHE_NAME = "mysupermarket-shell-v7";
+const CACHE_NAME = "faidi-stores-shell-v10";
 const OFFLINE_URL = "/offline.html";
 const APP_SHELL = [
   "/",
@@ -6,7 +6,7 @@ const APP_SHELL = [
   "/product.html",
   "/cart_Version2.html",
   "/payment-success.html",
-  "/supermarket-website_css_style_Version2.css",
+  "/supermarket-website_css_style_Version2.css?v=faidi-1",
   "/js_script_Version2.js",
   "/pwa.js",
   "/manifest.webmanifest",

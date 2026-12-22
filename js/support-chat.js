@@ -24,7 +24,7 @@ function addMessage(role, content) {
   message.className = `support-message support-message-${role}`;
   message.setAttribute("aria-label", role === "assistant" ? "Support assistant" : "You");
   const label = document.createElement("strong");
-  label.textContent = role === "assistant" ? "MySupermarket support" : "You";
+  label.textContent = role === "assistant" ? "FAIDI STORES support" : "You";
   const text = document.createElement("p");
   text.textContent = content;
   message.append(label, text);
