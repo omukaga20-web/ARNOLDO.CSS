@@ -13,7 +13,7 @@ test("renders recovery email with escaped dynamic URLs and support contact", () 
     supportEmail: "help@example.org",
   });
 
-  assert.match(email.subject, /Reset your MySupermarket password/);
+  assert.match(email.subject, /Reset your FAIDI STORES password/);
   assert.match(email.html, /&quot;unsafe&quot;/);
   assert.match(email.html, /help@example\.org/);
   assert.match(email.html, /expires shortly and can only be used once/);

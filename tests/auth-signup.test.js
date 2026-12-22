@@ -98,7 +98,7 @@ test("creates a confirmation link and delivers it through Resend without exposin
     });
     const resendBody = JSON.parse(resendRequest.options.body);
     assert.deepEqual(resendBody.to, ["shopper@example.org"]);
-    assert.match(resendBody.subject, /Confirm your MySupermarket account/);
+    assert.match(resendBody.subject, /Confirm your FAIDI STORES account/);
     assert.match(resendBody.html, /signup-token/);
     assert.equal(JSON.stringify(resendBody).includes("a-secure-password"), false);
   } finally {

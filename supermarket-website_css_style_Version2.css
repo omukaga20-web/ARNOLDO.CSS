@@ -2,10 +2,10 @@
     color-scheme: light;
     --ink: #18283d;
     --muted: #617082;
-    --blue: #0754a5;
-    --blue-deep: #063b76;
-    --red: #e52535;
-    --yellow: #ffd327;
+    --blue: #1f704a;
+    --blue-deep: #16432f;
+    --red: #1f704a;
+    --yellow: #d6aa3f;
     --paper: #f6f7f8;
     --surface: #fff;
     --line: #e1e6eb;
@@ -46,7 +46,7 @@ button, input { font: inherit; }
 .category-link { position: relative; display: flex; flex: 0 0 auto; align-items: center; color: #34475e; text-decoration: none; font-size: .8rem; font-weight: 700; }
 .category-link:hover, .category-active { color: var(--red); }
 .category-active::after { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; background: var(--red); content: ""; }
-.hero-banner { position: relative; display: flex; width: min(1180px, calc(100% - 36px)); min-height: 385px; margin: 24px auto 0; align-items: center; padding: clamp(30px, 6vw, 72px); overflow: hidden; border-radius: 10px; background: linear-gradient(90deg, rgba(5, 35, 72, .91) 0%, rgba(5, 48, 88, .75) 42%, rgba(6, 48, 83, .05) 100%), url("/images/grocery-hero.png") center 54%/cover no-repeat; color: white; }
+.hero-banner { position: relative; display: flex; width: min(1180px, calc(100% - 36px)); min-height: 385px; margin: 24px auto 0; align-items: center; padding: clamp(30px, 6vw, 72px); overflow: hidden; border-radius: 10px; background: linear-gradient(90deg, rgba(9, 53, 34, .91) 0%, rgba(15, 82, 51, .75) 42%, rgba(27, 98, 57, .05) 100%), url("/images/grocery-hero.png") center 54%/cover no-repeat; color: white; }
 .hero-content { position: relative; z-index: 1; max-width: 510px; }
 .hero-kicker, .section-eyebrow { margin: 0 0 9px; color: var(--red); font-size: .68rem; font-weight: 900; letter-spacing: .11em; }
 .hero-kicker { display: flex; align-items: center; gap: 8px; color: var(--yellow); }
@@ -179,7 +179,7 @@ main > button + button { margin-left: 8px; }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
-.app-download { display: grid; width: min(1180px, calc(100% - 36px)); min-height: 450px; margin: 0 auto 64px; grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr); align-items: center; gap: 34px; padding: clamp(26px, 5vw, 58px); overflow: hidden; border-radius: 14px; background: linear-gradient(135deg, #063b76 0%, #0754a5 100%); color: #fff; }
+.app-download { display: grid; width: min(1180px, calc(100% - 36px)); min-height: 450px; margin: 0 auto 64px; grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr); align-items: center; gap: 34px; padding: clamp(26px, 5vw, 58px); overflow: hidden; border-radius: 14px; background: linear-gradient(135deg, #16432f 0%, #1f704a 100%); color: #fff; }
 .app-download-copy { max-width: 510px; }
 .app-download-eyebrow { margin: 0 0 12px; color: var(--yellow); font-size: .68rem; font-weight: 900; letter-spacing: .12em; }
 .app-download h2 { max-width: 470px; margin: 0 0 12px; font-size: clamp(1.65rem, 3vw, 2.55rem); line-height: 1.08; letter-spacing: -.04em; }
@@ -198,7 +198,7 @@ main > button + button { margin-left: 8px; }
 .phone-brand { display: flex; align-items: center; gap: 5px; margin: 9px 0 11px; color: var(--blue-deep); font-size: .7rem; font-weight: 900; }
 .phone-brand .brand-mark { width: 22px; height: 22px; border-width: 2px; font-size: .7rem; }
 .phone-search { padding: 7px 9px; border: 1px solid #dce2e8; border-radius: 5px; background: white; color: #7b8793; font-size: .56rem; }
-.phone-promo { display: flex; min-height: 116px; margin-top: 10px; flex-direction: column; justify-content: center; gap: 6px; padding: 11px; border-radius: 7px; background: linear-gradient(135deg, #063b76, #0754a5); color: white; }
+.phone-promo { display: flex; min-height: 116px; margin-top: 10px; flex-direction: column; justify-content: center; gap: 6px; padding: 11px; border-radius: 7px; background: linear-gradient(135deg, #16432f, #1f704a); color: white; }
 .phone-promo small { color: var(--yellow); font-size: .43rem; font-weight: 900; letter-spacing: .06em; }
 .phone-promo strong { font-size: 1.02rem; line-height: 1.04; }
 .phone-promo span { color: var(--yellow); font-size: .54rem; font-weight: 800; }
