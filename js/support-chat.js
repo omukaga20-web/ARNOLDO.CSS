@@ -10,6 +10,8 @@ const status = document.querySelector("#support-status");
 const escalateButton = document.querySelector("#support-escalate");
 const emailInput = document.querySelector("#support-email");
 const escalationLink = document.querySelector("#support-escalation-link");
+const ticketForm = document.querySelector("#support-ticket-form");
+const trackForm = document.querySelector("#support-track-form");
 const conversationStorageKey = "mysupermarket-support-conversation";
 let conversationId = sessionStorage.getItem(conversationStorageKey) || "";
 let busy = false;
@@ -18,6 +20,28 @@ function setStatus(message, isError = false) {
   status.textContent = message;
   status.dataset.state = isError ? "error" : "";
 }
+
+function setSupportMode(mode) {
+  document.querySelectorAll("[data-support-view]").forEach((view) => {
+    view.hidden = view.dataset.supportView !== mode;
+  });
+  document.querySelectorAll("[data-support-mode]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.supportMode === mode));
+  });
+  if (mode === "chat" && !transcript.dataset.loaded) {
+    transcript.dataset.loaded = "true";
+    openConversation();
+  }
+}
+
+document.querySelectorAll("[data-support-mode]").forEach((button) => {
+  button.addEventListener("click", () => {
+    setSupportMode(button.dataset.supportMode);
+    if (button.dataset.supportMode === "create") ticketForm.querySelector("input").focus();
+    if (button.dataset.supportMode === "track") trackForm.querySelector("input").focus();
+    if (button.dataset.supportMode === "chat") input.focus();
+  });
+});
 
 function addMessage(role, content) {
   const message = document.createElement("article");
@@ -113,6 +137,72 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
+ticketForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (busy) return;
+  busy = true;
+  const submitButton = ticketForm.querySelector("button[type=submit]");
+  submitButton.disabled = true;
+  setStatus("Submitting your ticket…");
+  const formData = new FormData(ticketForm);
+  try {
+    const response = await fetch("/api/support/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...await getAuthHeaders() },
+      body: JSON.stringify({
+        action: "create_ticket",
+        contactName: formData.get("contactName"),
+        email: formData.get("email"),
+        category: formData.get("category"),
+        subject: formData.get("subject"),
+        message: formData.get("message"),
+      }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "We couldn’t submit your ticket.");
+    conversationId = result.ticket.id;
+    sessionStorage.setItem(conversationStorageKey, conversationId);
+    transcript.replaceChildren();
+    addMessage("assistant", `Your support ticket has been submitted. Reference: ${result.ticket.ticket_reference}. Keep this reference to track updates.`);
+    setStatus(`Ticket ${result.ticket.ticket_reference} · Open`);
+    ticketForm.reset();
+    setSupportMode("chat");
+  } catch (error) {
+    setStatus(error.message || "We couldn’t submit your ticket.", true);
+  } finally {
+    busy = false;
+    submitButton.disabled = false;
+  }
+});
+
+trackForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (busy) return;
+  busy = true;
+  const submitButton = trackForm.querySelector("button[type=submit]");
+  submitButton.disabled = true;
+  setStatus("Looking up your ticket…");
+  const reference = trackForm.elements.ticketReference.value.trim().toUpperCase();
+  try {
+    const response = await fetch(`/api/support/chat?ticketReference=${encodeURIComponent(reference)}`, {
+      cache: "no-store",
+      headers: await getAuthHeaders(),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "We couldn’t find that ticket.");
+    transcript.replaceChildren();
+    addMessage("assistant", `Ticket ${result.ticket.ticket_reference}: ${result.ticket.ticket_subject} · ${result.ticket.ticket_status}.`);
+    result.messages.forEach(({ role, content }) => addMessage(role, content));
+    setStatus(`Category: ${result.ticket.category} · Priority: ${result.ticket.priority}`);
+    setSupportMode("chat");
+  } catch (error) {
+    setStatus(error.message || "We couldn’t find that ticket.", true);
+  } finally {
+    busy = false;
+    submitButton.disabled = false;
+  }
+});
+
 escalateButton.addEventListener("click", async () => {
   if (!conversationId || busy) {
     setStatus("Send a message first so we can link your support request.", true);
@@ -122,7 +212,7 @@ escalateButton.addEventListener("click", async () => {
   escalateButton.disabled = true;
   setStatus("Connecting you with support…");
   try {
-    const response = await fetch("/api/support/escalate", {
+    const response = await fetch("/api/support/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...await getAuthHeaders() },
       body: JSON.stringify({ action: "escalate", conversationId, email: emailInput.value.trim() }),

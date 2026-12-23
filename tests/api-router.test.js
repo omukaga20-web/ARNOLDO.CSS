@@ -68,6 +68,16 @@ test("does not dispatch unknown route names", async () => {
   assert.deepEqual(JSON.parse(res.body), { error: "API route not found." });
 });
 
+test("dispatches support administration through the protected handler", async () => {
+  const req = createRequest("/api/router?_dispatch=admin%2Fsupport&resource=tickets");
+  const res = createResponse();
+
+  await dispatchApiRequest(req, res);
+
+  assert.equal(res.statusCode, 403);
+  assert.deepEqual(JSON.parse(res.body), { error: "Active support manager access is required." });
+});
+
 test("inventory endpoint requires an authenticated administrator", async () => {
   const req = createRequest("/api/router?_dispatch=admin%2Finventory");
   const res = createResponse();

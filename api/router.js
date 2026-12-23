@@ -2,6 +2,7 @@ const MAX_BODY_BYTES = 4 * 1024 * 1024;
 
 const handlers = {
   "admin/branding": () => require("../functions/admin/branding"),
+  "admin/support": () => require("../functions/admin/support"),
   "admin/customers": () => require("../functions/admin/customers"),
   "admin/metrics": () => require("../functions/admin/metrics"),
   "admin/inventory": () => require("../functions/admin/inventory"),
