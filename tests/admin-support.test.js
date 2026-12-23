@@ -81,7 +81,7 @@ test("allows an active manager to reply to an existing ticket", async () => {
     global.fetch = originalFetch;
   }
   assert.equal(recorder.statusCode, 201);
-  assert.deepEqual(recorder.payload, { replied: true });
+  assert.deepEqual(recorder.payload, { replied: true, customerNotified: false });
   const reply = requests.find(({ target, options }) => target.includes("support_messages") && options.method === "POST");
   assert.deepEqual(JSON.parse(reply.options.body), {
     conversation_id: ticketId,

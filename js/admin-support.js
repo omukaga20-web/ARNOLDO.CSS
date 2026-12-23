@@ -100,12 +100,12 @@ ticketList.addEventListener("submit", async (event) => {
   if (!card || !message) return;
   submit.disabled = true;
   try {
-    await supportFetch("/api/admin/support?resource=tickets", {
+    const result = await supportFetch("/api/admin/support?resource=tickets", {
       method: "PATCH",
       body: JSON.stringify({ action: "reply", id: card.dataset.ticketId, message }),
     });
     await loadTickets();
-    setStatus(ticketStatus, "Reply sent to the ticket.", "success");
+    setStatus(ticketStatus, result.customerNotified ? "Reply sent and emailed to the customer." : "Reply saved. The customer could not be notified by email.", result.customerNotified ? "success" : "error");
   } catch (error) {
     setStatus(ticketStatus, error.message, "error");
   } finally {

@@ -1,5 +1,6 @@
 const { adminRequest, getSignedInUser } = require("../../lib/customer-account");
 const { isSameOrigin, sendJson } = require("../../lib/http");
+const { sendCustomerReplyNotification } = require("../../lib/support-email");
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const STATUSES = new Set(["open", "in_progress", "waiting_on_customer", "resolved", "closed"]);
@@ -55,7 +56,7 @@ async function updateSettings(body) {
   }
   if (Object.hasOwn(body, "default_contact")) {
     const contact = typeof body.default_contact === "string" ? body.default_contact.trim() : "";
-    if (contact.length > 254) throw new TypeError("The default contact must be 254 characters or fewer.");
+    if (contact.length > 254 || (contact && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact))) throw new TypeError("Enter a valid email address for support notifications.");
     patch.default_contact = contact || null;
   }
   if (Object.hasOwn(body, "agent_status")) {
@@ -120,19 +121,34 @@ module.exports = async function adminSupport(req, res) {
     if (body.action === "reply") {
       const content = typeof body.message === "string" ? body.message.trim() : "";
       if (!content || content.length > 1600) return sendJson(res, 400, { error: "Reply must be between 1 and 1600 characters." });
-      const [ticket] = await adminRequest(`support_conversations?id=eq.${encodeURIComponent(id)}&select=id&limit=1`);
-      if (!ticket) return sendJson(res, 404, { error: "Ticket not found." });
-      await adminRequest("support_messages", {
-        method: "POST",
-        headers: { Prefer: "return=minimal" },
-        body: JSON.stringify({ conversation_id: id, role: "assistant", content, is_read: true }),
-      });
-      await adminRequest(`support_conversations?id=eq.${encodeURIComponent(id)}`, {
-        method: "PATCH",
-        headers: { Prefer: "return=minimal" },
-        body: JSON.stringify({ updated_at: new Date().toISOString() }),
-      });
-      return sendJson(res, 201, { replied: true });
+    const [ticket] = await adminRequest(`support_conversations?id=eq.${encodeURIComponent(id)}&select=id,ticket_reference,ticket_subject,contact_email&limit=1`);
+    if (!ticket) return sendJson(res, 404, { error: "Ticket not found." });
+    await adminRequest("support_messages", {
+      method: "POST",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ conversation_id: id, role: "assistant", content, is_read: true }),
+    });
+    await adminRequest(`support_conversations?id=eq.${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ updated_at: new Date().toISOString() }),
+    });
+    let customerNotified = false;
+    if (ticket.contact_email) {
+      try {
+        await sendCustomerReplyNotification({
+          to: ticket.contact_email,
+          ticketReference: ticket.ticket_reference,
+          subject: ticket.ticket_subject || "Support request",
+          message: content,
+        });
+        customerNotified = true;
+      } catch (error) {
+        console.error("[support-email] customer_reply_notification_failed", { category: error?.message || "unknown_error" });
+      }
+    }
+    return sendJson(res, 201, { replied: true, customerNotified });
+
     }
     const patch = { updated_at: new Date().toISOString() };
     if (Object.hasOwn(body, "ticket_status")) {

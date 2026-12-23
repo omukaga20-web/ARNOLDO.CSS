@@ -1,6 +1,7 @@
 const { createHash, randomBytes } = require("node:crypto");
 const { adminRequest, getSignedInUser } = require("../../lib/customer-account");
 const { isSameOrigin, sendJson } = require("../../lib/http");
+const { sendNewTicketNotification } = require("../../lib/support-email");
 
 const CONVERSATION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TICKET_REFERENCE = /^FS-\d{6,}$/;
@@ -132,6 +133,25 @@ module.exports = async function supportChat(req, res) {
       headers: { Prefer: "return=minimal" },
       body: JSON.stringify({ conversation_id: ticket.id, role: "user", content: message, is_read: false }),
     });
+    try {
+      let notificationRecipient;
+      try {
+        const settings = await adminRequest("support_settings?id=eq.true&select=default_contact&limit=1");
+        notificationRecipient = Array.isArray(settings) ? settings[0]?.default_contact : undefined;
+      } catch {
+        notificationRecipient = undefined;
+      }
+      await sendNewTicketNotification({
+        to: notificationRecipient || undefined,
+        ticketReference: ticket.ticket_reference,
+        subject,
+        customerName: contactName,
+        customerEmail: email,
+        message,
+      });
+    } catch (error) {
+      console.error("[support-email] new_ticket_notification_failed", { category: error?.message || "unknown_error" });
+    }
     return sendJson(res, 201, {
       ticket: {
         id: ticket.id,

@@ -104,7 +104,7 @@
           <label class="admin-check-row"><input type="checkbox" name="whatsapp_enabled"> Show WhatsApp contact to customers</label>
           <div class="admin-form-field"><label for="support-whatsapp">WhatsApp number (Kenya)</label><input id="support-whatsapp" name="whatsapp_number" inputmode="numeric" placeholder="254712345678" pattern="254[17][0-9]{8}" maxlength="12"></div>
           <div class="admin-form-field"><label for="support-whatsapp-message">WhatsApp welcome message</label><textarea id="support-whatsapp-message" name="whatsapp_welcome_message" maxlength="500" required></textarea></div>
-          <div class="admin-form-field"><label for="support-default-contact">Default support contact (optional)</label><input id="support-default-contact" name="default_contact" maxlength="254"></div>
+          <div class="admin-form-field"><label for="support-default-contact">Support notification email (optional)</label><input id="support-default-contact" name="default_contact" type="email" autocomplete="email" maxlength="254"><small>New ticket alerts go here; if blank, the verified Resend support email is used.</small></div>
           <div class="admin-form-field"><label for="support-agent-status">Agent availability</label><select id="support-agent-status" name="agent_status"><option value="online">Online</option><option value="busy">Busy</option><option value="offline">Offline</option></select></div>
           <button class="admin-button" type="submit">Save support settings</button>
         </form>
