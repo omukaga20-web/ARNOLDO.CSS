@@ -42,6 +42,18 @@
 .support-heading-copy small { margin-top: 3px; color: rgba(255, 255, 255, .78); font-size: .75rem; }
 .support-close { width: 38px; min-height: 38px; padding: 0; border: 1px solid rgba(255,255,255,.45); border-radius: 50%; background: transparent; color: var(--surface); font-size: 1.25rem; }
 .support-close:hover { background: rgba(255,255,255,.14); }
+.support-nav { display: flex; gap: 6px; padding: 10px 12px 0; }
+.support-nav-button { min-height: 34px; flex: 1; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--blue-deep); font-size: .73rem; font-weight: 700; }
+.support-nav-button[aria-pressed="true"] { border-color: var(--blue-deep); background: var(--blue-deep); color: var(--surface); }
+.support-view[hidden] { display: none; }
+.support-view[data-support-view="chat"]:not([hidden]) { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+.support-ticket-form:not([hidden]) { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 8px; padding: 16px; overflow-y: auto; }
+.support-ticket-form label { color: var(--blue-deep); font-size: .76rem; font-weight: 700; }
+.support-ticket-form input, .support-ticket-form select, .support-ticket-form textarea { width: 100%; min-height: 40px; padding: 9px 10px; border: 1px solid #bdc8d3; border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: .82rem; }
+.support-ticket-form textarea { min-height: 90px; resize: vertical; }
+.support-ticket-form button { min-height: 42px; margin-top: 4px; border-radius: 8px; background: var(--red); color: var(--surface); font-weight: 700; }
+.support-ticket-form button:disabled { cursor: wait; opacity: .65; }
+.support-hint { margin: 0; color: var(--muted); font-size: .76rem; line-height: 1.5; }
 .support-transcript { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 12px; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
 .support-message { max-width: 90%; padding: 10px 12px; border-radius: 11px; }
 .support-message-assistant { align-self: flex-start; background: var(--paper); }

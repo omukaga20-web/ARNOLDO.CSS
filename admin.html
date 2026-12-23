@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/supermarket-website_css_style_Version2.css?v=faidi-1">
   <link rel="stylesheet" href="/admin-dashboard.css?v=faidi-1">
   <script type="module" src="/js/admin-dashboard.js"></script>
+  <script type="module" src="/js/admin-support.js"></script>
   <title>Store admin | FAIDI STORES</title>
   <script type="module" src="/js/store-branding.js"></script>
 </head>
@@ -23,6 +24,7 @@
         <a href="#stock-movements"><span class="admin-nav-mark" aria-hidden="true">ST</span>Inventory</a>
         <a href="#customers"><span class="admin-nav-mark" aria-hidden="true">CU</span>Customers</a>
         <a href="#orders"><span class="admin-nav-mark" aria-hidden="true">OR</span>Orders</a>
+        <a href="#support"><span class="admin-nav-mark" aria-hidden="true">SU</span>Support</a>
         <a href="#branding"><span class="admin-nav-mark" aria-hidden="true">BR</span>Branding</a>
       </nav>
       <div class="admin-sidebar-footer"><span class="admin-avatar" data-admin-avatar>MS</span><div><strong>Store administrator</strong><small data-admin-email>Verifying access…</small></div></div>
@@ -85,6 +87,27 @@
       <section id="orders" class="admin-section" aria-labelledby="orders-title">
         <div class="admin-section-heading"><div><p class="admin-eyebrow">FULFILMENT</p><h2 id="orders-title">Recent orders</h2><p class="admin-section-subtitle">Review customer checkouts and update fulfillment status.</p></div></div>
         <div class="admin-orders" data-admin-order-rows><p class="admin-empty">Loading orders…</p></div>
+      </section>
+
+      <section id="support" class="admin-section" aria-labelledby="support-admin-title" data-support-admin>
+        <div class="admin-section-heading"><div><p class="admin-eyebrow">CUSTOMER CARE</p><h2 id="support-admin-title">Support tickets</h2><p class="admin-section-subtitle">Review customer requests, reply history, priority and ticket status.</p></div><button class="admin-button admin-button-secondary" type="button" data-support-refresh>Refresh tickets</button></div>
+        <p class="admin-status" data-support-admin-status role="status" aria-live="polite" hidden></p>
+        <div class="support-admin-list" data-support-ticket-list><p class="admin-empty">Loading support tickets…</p></div>
+      </section>
+
+      <section id="support-settings" class="admin-section" aria-labelledby="support-settings-title" data-support-settings>
+        <div class="admin-section-heading"><div><p class="admin-eyebrow">SUPPORT CHANNELS</p><h2 id="support-settings-title">Assistant and WhatsApp</h2><p class="admin-section-subtitle">Control support availability, greetings and the WhatsApp contact customers can use.</p></div></div>
+        <p class="admin-status" data-support-settings-status role="status" aria-live="polite" hidden></p>
+        <form class="support-settings-form" data-support-settings-form>
+          <label class="admin-check-row"><input type="checkbox" name="ai_enabled"> AI support replies enabled</label>
+          <div class="admin-form-field"><label for="support-greeting">Chat greeting</label><textarea id="support-greeting" name="greeting" maxlength="240" required></textarea></div>
+          <label class="admin-check-row"><input type="checkbox" name="whatsapp_enabled"> Show WhatsApp contact to customers</label>
+          <div class="admin-form-field"><label for="support-whatsapp">WhatsApp number (Kenya)</label><input id="support-whatsapp" name="whatsapp_number" inputmode="numeric" placeholder="254712345678" pattern="254[17][0-9]{8}" maxlength="12"></div>
+          <div class="admin-form-field"><label for="support-whatsapp-message">WhatsApp welcome message</label><textarea id="support-whatsapp-message" name="whatsapp_welcome_message" maxlength="500" required></textarea></div>
+          <div class="admin-form-field"><label for="support-default-contact">Support notification email (optional)</label><input id="support-default-contact" name="default_contact" type="email" autocomplete="email" maxlength="254"><small>New ticket alerts go here; if blank, the verified Resend support email is used.</small></div>
+          <div class="admin-form-field"><label for="support-agent-status">Agent availability</label><select id="support-agent-status" name="agent_status"><option value="online">Online</option><option value="busy">Busy</option><option value="offline">Offline</option></select></div>
+          <button class="admin-button" type="submit">Save support settings</button>
+        </form>
       </section>
     </main>
   </div>

@@ -1,8 +1,11 @@
 const { createHash, randomBytes } = require("node:crypto");
 const { adminRequest, getSignedInUser } = require("../../lib/customer-account");
 const { isSameOrigin, sendJson } = require("../../lib/http");
+const { sendNewTicketNotification } = require("../../lib/support-email");
 
 const CONVERSATION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const TICKET_REFERENCE = /^FS-\d{6,}$/;
+const TICKET_CATEGORIES = new Set(["delivery", "payment", "product", "account", "other"]);
 const COOKIE_NAME = "support_session";
 const MAX_MESSAGE_LENGTH = 1600;
 
@@ -33,8 +36,8 @@ async function ownedConversation(id, scope) {
 }
 
 async function getSupportSettings() {
-  const [settings] = await adminRequest("support_settings?id=eq.true&select=ai_enabled,greeting,whatsapp_number&limit=1");
-  return settings || { ai_enabled: true, greeting: "Hi there. How can we help with your shop today?", whatsapp_number: null };
+  const [settings] = await adminRequest("support_settings?id=eq.true&select=ai_enabled,greeting,whatsapp_number,whatsapp_enabled,whatsapp_welcome_message&limit=1");
+  return settings || { ai_enabled: true, greeting: "Hi there. How can we help with your shop today?", whatsapp_number: null, whatsapp_enabled: false, whatsapp_welcome_message: "Hello FAIDI STORES, I need assistance." };
 }
 
 function validContactEmail(value) {
@@ -70,6 +73,14 @@ module.exports = async function supportChat(req, res) {
   const scope = await getScope(req, res);
 
   if (req.method === "GET") {
+    const ticketReference = String(req.query?.ticketReference || "").trim().toUpperCase();
+    if (ticketReference) {
+      if (!TICKET_REFERENCE.test(ticketReference)) return sendJson(res, 400, { error: "Enter a valid ticket reference." });
+      const [ticket] = await adminRequest(`support_conversations?ticket_reference=eq.${encodeURIComponent(ticketReference)}&${scopeFilter(scope)}&select=id,ticket_reference,ticket_subject,category,ticket_status,priority,created_at,updated_at&limit=1`);
+      if (!ticket) return sendJson(res, 404, { error: "Ticket not found for this support session." });
+      const messages = await adminRequest(`support_messages?conversation_id=eq.${encodeURIComponent(ticket.id)}&select=role,content,created_at&order=created_at.asc&limit=40`);
+      return sendJson(res, 200, { ticket, messages });
+    }
     const id = String(req.query?.conversationId || "");
     if (!id) {
       const settings = await getSupportSettings();
@@ -87,6 +98,72 @@ module.exports = async function supportChat(req, res) {
     return sendJson(res, 405, { error: "Method not allowed." });
   }
 
+  if (req.body?.action === "create_ticket") {
+    const contactName = typeof req.body?.contactName === "string" ? req.body.contactName.trim() : "";
+    const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
+    const subject = typeof req.body?.subject === "string" ? req.body.subject.trim() : "";
+    const category = typeof req.body?.category === "string" ? req.body.category : "other";
+    const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
+    if (contactName.length < 2 || contactName.length > 120) return sendJson(res, 400, { error: "Enter your name (2–120 characters)." });
+    if (!validContactEmail(email)) return sendJson(res, 400, { error: "Enter a valid email address." });
+    if (subject.length < 4 || subject.length > 160) return sendJson(res, 400, { error: "Enter a subject (4–160 characters)." });
+    if (!TICKET_CATEGORIES.has(category)) return sendJson(res, 400, { error: "Choose a valid support category." });
+    if (!message || message.length > MAX_MESSAGE_LENGTH) return sendJson(res, 400, { error: `Describe your issue in 1–${MAX_MESSAGE_LENGTH} characters.` });
+
+    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const recentTickets = await adminRequest(`support_conversations?${scopeFilter(scope)}&ticket_subject=not.is.null&created_at=gte.${encodeURIComponent(oneHourAgo)}&select=id&limit=3`);
+    if (recentTickets.length >= 3) return sendJson(res, 429, { error: "You have submitted several tickets recently. Please try again in an hour." });
+    const [ticket] = await adminRequest("support_conversations", {
+      method: "POST",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({
+        user_id: scope.userId,
+        session_hash: scope.userId ? null : scope.value,
+        contact_name: contactName,
+        contact_email: email,
+        ticket_subject: subject,
+        category,
+        channel: "web_form",
+        status: "open",
+        ticket_status: "open",
+      }),
+    });
+    await adminRequest("support_messages", {
+      method: "POST",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ conversation_id: ticket.id, role: "user", content: message, is_read: false }),
+    });
+    try {
+      let notificationRecipient;
+      try {
+        const settings = await adminRequest("support_settings?id=eq.true&select=default_contact&limit=1");
+        notificationRecipient = Array.isArray(settings) ? settings[0]?.default_contact : undefined;
+      } catch {
+        notificationRecipient = undefined;
+      }
+      await sendNewTicketNotification({
+        to: notificationRecipient || undefined,
+        ticketReference: ticket.ticket_reference,
+        subject,
+        customerName: contactName,
+        customerEmail: email,
+        message,
+      });
+    } catch (error) {
+      console.error("[support-email] new_ticket_notification_failed", { category: error?.message || "unknown_error" });
+    }
+    return sendJson(res, 201, {
+      ticket: {
+        id: ticket.id,
+        ticket_reference: ticket.ticket_reference,
+        ticket_subject: ticket.ticket_subject,
+        category: ticket.category,
+        ticket_status: ticket.ticket_status,
+        created_at: ticket.created_at,
+      },
+    });
+  }
+
   if (req.body?.action === "escalate") {
     const conversationId = String(req.body?.conversationId || "");
     if (!CONVERSATION_ID.test(conversationId)) return sendJson(res, 400, { error: "Invalid conversation." });
@@ -100,8 +177,8 @@ module.exports = async function supportChat(req, res) {
       headers: { Prefer: "return=minimal" },
       body: JSON.stringify({ escalated: true, status: "open", contact_email: email || null, updated_at: new Date().toISOString() }),
     });
-    const whatsappUrl = settings.whatsapp_number
-      ? `https://wa.me/${settings.whatsapp_number}?text=${encodeURIComponent(`Hello, I need help with support conversation ${conversationId}.`)}`
+    const whatsappUrl = settings.whatsapp_enabled && settings.whatsapp_number
+      ? `https://wa.me/${settings.whatsapp_number}?text=${encodeURIComponent(`${settings.whatsapp_welcome_message} Support conversation ${conversationId}.`)}`
       : null;
     return sendJson(res, 200, { conversationId, whatsappUrl, message: whatsappUrl ? "Your request is saved. Continue to WhatsApp to reach our team." : "Your request is saved, but no WhatsApp contact is configured. Please try again later." });
   }
@@ -137,7 +214,7 @@ module.exports = async function supportChat(req, res) {
   await adminRequest("support_messages", {
     method: "POST",
     headers: { Prefer: "return=minimal" },
-    body: JSON.stringify({ conversation_id: conversation.id, role: "user", content: message }),
+    body: JSON.stringify({ conversation_id: conversation.id, role: "user", content: message, is_read: false }),
   });
   await adminRequest(`support_conversations?id=eq.${encodeURIComponent(conversation.id)}&${scopeFilter(scope)}`, {
     method: "PATCH",

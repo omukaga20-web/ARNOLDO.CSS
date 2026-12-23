@@ -11,6 +11,7 @@
     { "source": "/api/store-branding", "destination": "/api/router?_dispatch=storefront&resource=branding" },
     { "source": "/api/app-qr-code", "destination": "/api/router?_dispatch=auth/config&resource=qr-code" },
     { "source": "/api/admin/branding", "destination": "/api/router?_dispatch=admin/branding" },
+    { "source": "/api/admin/support", "destination": "/api/router?_dispatch=admin/support" },
     { "source": "/api/admin/customers", "destination": "/api/router?_dispatch=admin/customers" },
     { "source": "/api/admin/metrics", "destination": "/api/router?_dispatch=admin/metrics" },
     { "source": "/api/admin/inventory", "destination": "/api/router?_dispatch=admin/inventory" },

@@ -115,6 +115,34 @@
 .admin-order-copy small { color: var(--admin-muted); font-size: .66rem; line-height: 1.45; overflow-wrap: anywhere; }
 .admin-order select { min-height: 36px; width: 145px; flex: 0 0 auto; padding: 0 7px; border: 1px solid #d2dbe4; border-radius: 5px; background: #fff; color: var(--admin-ink); font-size: .68rem; text-transform: capitalize; }
 .admin-empty { margin: 0; padding: 20px; color: var(--admin-muted); font-size: .76rem; text-align: center; }
+.support-admin-list { display: flex; flex-direction: column; gap: 12px; }
+.support-admin-ticket { padding: 16px; border: 1px solid var(--admin-line); border-radius: 8px; background: #fbfcfd; }
+.support-admin-ticket-heading { display: flex; justify-content: space-between; gap: 14px; }
+.support-admin-ticket-heading .admin-eyebrow { margin-bottom: 5px; }
+.support-admin-ticket-heading h3 { margin: 0; color: var(--admin-blue-dark); font-size: .9rem; }
+.support-admin-ticket-heading p:last-child { margin: 5px 0 0; color: var(--admin-muted); font-size: .7rem; }
+.support-admin-ticket-heading a { color: var(--admin-blue); }
+.support-admin-ticket-heading time { color: var(--admin-muted); font-size: .65rem; white-space: nowrap; }
+.support-admin-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 9px; margin: 13px 0; padding-bottom: 12px; border-bottom: 1px solid var(--admin-line); }
+.support-admin-controls label { display: flex; min-width: 130px; flex-direction: column; gap: 4px; color: var(--admin-muted); font-size: .63rem; font-weight: 750; text-transform: capitalize; }
+.support-admin-controls select, .support-settings-form input:not([type=checkbox]), .support-settings-form select, .support-settings-form textarea { min-height: 36px; padding: 7px 9px; border: 1px solid #d0dae3; border-radius: 5px; background: #fff; color: var(--admin-ink); font: inherit; font-size: .7rem; }
+.support-admin-thread { display: flex; max-height: 300px; flex-direction: column; gap: 8px; overflow-y: auto; }
+.support-admin-message { max-width: 90%; padding: 9px 11px; border-radius: 7px; background: #edf3f7; }
+.support-admin-message[data-role=user] { align-self: flex-end; background: #eaf6ef; }
+.support-admin-message strong, .support-admin-message small { display: block; color: var(--admin-muted); font-size: .61rem; }
+.support-admin-message p { margin: 4px 0; color: var(--admin-ink); font-size: .72rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.support-admin-reply-form { display: flex; align-items: end; gap: 9px; margin-top: 12px; }
+.support-admin-reply-form label { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px; color: var(--admin-muted); font-size: .65rem; font-weight: 750; }
+.support-admin-reply-form textarea { width: 100%; min-height: 40px; padding: 8px 9px; border: 1px solid #d0dae3; border-radius: 5px; background: #fff; color: var(--admin-ink); font: inherit; font-size: .71rem; resize: vertical; }
+.support-admin-reply-form .admin-button { min-height: 40px; white-space: nowrap; }
+.support-admin-reply-form .admin-button:disabled { cursor: wait; opacity: .6; }
+.support-settings-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 12px; }
+.support-settings-form .admin-form-field { gap: 5px; }
+.support-settings-form .admin-form-field label { color: #3d5065; font-size: .69rem; font-weight: 750; }
+.support-settings-form textarea { width: 100%; min-height: 74px; resize: vertical; }
+.support-settings-form > .admin-check-row { min-height: 40px; }
+.support-settings-form > button { justify-self: start; }
+.support-settings-form input:disabled, .support-settings-form select:disabled, .support-admin-controls select:disabled { cursor: wait; opacity: .65; }
 .admin-dialog { width: min(520px, calc(100% - 24px)); max-width: none; max-height: min(90vh, 760px); margin: auto; padding: 0; overflow: auto; border: 1px solid var(--admin-line); border-radius: 11px; background: #fff; color: var(--admin-ink); box-shadow: 0 24px 80px rgba(8,32,57,.25); }
 .admin-dialog::backdrop { background: rgba(8,28,48,.56); backdrop-filter: blur(2px); }
 .admin-dialog-content { padding: 22px; }
@@ -194,4 +222,12 @@
   .admin-brand-preview { align-items: flex-start; }
   .admin-brand-preview img { width: 56px; height: 56px; }
   .admin-form-actions .admin-button { min-height: 40px; flex: 1; }
+  .support-admin-ticket { padding: 12px; }
+  .support-admin-ticket-heading { flex-direction: column; gap: 5px; }
+  .support-admin-controls { align-items: stretch; flex-direction: column; }
+  .support-admin-controls label { min-width: 0; }
+  .support-settings-form { grid-template-columns: minmax(0, 1fr); }
+  .support-settings-form > button { width: 100%; }
+  .support-admin-reply-form { align-items: stretch; flex-direction: column; }
+  .support-admin-reply-form .admin-button { width: 100%; }
 }

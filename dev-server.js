@@ -28,8 +28,9 @@ const apiHandlers = new Map([
   ["/api/admin/products", require("./functions/admin/products")],
   ["/api/admin/users", require("./functions/admin/users")],
   ["/api/admin/uploads", require("./functions/admin/uploads")],
-  ["/api/admin/branding", require("./functions/admin/branding")],
-  ["/api/store-branding", require("./functions/storefront")],
+    ["/api/admin/branding", require("./functions/admin/branding")],
+    ["/api/admin/support", require("./functions/admin/support")],
+    ["/api/store-branding", require("./functions/storefront")],
   ["/api/app-qr-code", require("./functions/auth/config")],
 ]);
 

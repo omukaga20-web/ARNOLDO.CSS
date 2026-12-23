@@ -130,19 +130,47 @@
             <div class="support-heading-copy"><strong id="support-title">FAIDI STORES support</strong><small>Ask about shopping, delivery, or payments</small></div>
             <button class="support-close" id="support-close" type="button" aria-label="Close support chat">×</button>
         </header>
-        <div class="support-transcript" id="support-transcript" role="log" aria-live="polite" aria-relevant="additions text"></div>
+        <nav class="support-nav" aria-label="Support options">
+            <button type="button" class="support-nav-button" data-support-mode="chat" aria-pressed="true">Chat</button>
+            <button type="button" class="support-nav-button" data-support-mode="create">New ticket</button>
+            <button type="button" class="support-nav-button" data-support-mode="track">Track ticket</button>
+        </nav>
         <p class="support-status" id="support-status" role="status" aria-live="polite"></p>
-        <form class="support-form" id="support-form">
-            <label class="sr-only" for="support-message">Your message</label>
-            <textarea id="support-message" name="message" maxlength="1600" rows="2" placeholder="Type your question…" required></textarea>
-            <button type="submit">Send</button>
-        </form>
-        <div class="support-footer">
-            <label class="sr-only" for="support-email">Email for a support follow-up</label>
-            <input class="support-email" id="support-email" type="email" maxlength="254" autocomplete="email" placeholder="Email (optional)">
-            <button class="support-escalate" id="support-escalate" type="button">Talk to a person</button>
+        <div class="support-view" data-support-view="chat">
+            <div class="support-transcript" id="support-transcript" role="log" aria-live="polite" aria-relevant="additions text"></div>
+            <form class="support-form" id="support-form">
+                <label class="sr-only" for="support-message">Your message</label>
+                <textarea id="support-message" name="message" maxlength="1600" rows="2" placeholder="Type your question…" required></textarea>
+                <button type="submit">Send</button>
+            </form>
+            <div class="support-footer">
+                <label class="sr-only" for="support-email">Email for a support follow-up</label>
+                <input class="support-email" id="support-email" type="email" maxlength="254" autocomplete="email" placeholder="Email (optional)">
+                <button class="support-escalate" id="support-escalate" type="button">Talk to a person</button>
+            </div>
+            <a class="support-escalation-link" id="support-escalation-link" target="_blank" rel="noopener noreferrer">Continue to WhatsApp</a>
         </div>
-        <a class="support-escalation-link" id="support-escalation-link" target="_blank" rel="noopener noreferrer">Continue to WhatsApp</a>
+        <form class="support-ticket-form support-view" id="support-ticket-form" data-support-view="create" hidden>
+            <label for="support-ticket-name">Your name</label>
+            <input id="support-ticket-name" name="contactName" autocomplete="name" minlength="2" maxlength="120" required>
+            <label for="support-ticket-email">Email for updates</label>
+            <input id="support-ticket-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+            <label for="support-ticket-category">What do you need help with?</label>
+            <select id="support-ticket-category" name="category" required>
+                <option value="delivery">Delivery</option><option value="payment">Payment</option><option value="product">Product</option><option value="account">Account</option><option value="other">Other</option>
+            </select>
+            <label for="support-ticket-subject">Subject</label>
+            <input id="support-ticket-subject" name="subject" minlength="4" maxlength="160" required>
+            <label for="support-ticket-message">Describe the issue</label>
+            <textarea id="support-ticket-message" name="message" maxlength="1600" rows="4" required></textarea>
+            <button type="submit">Submit ticket</button>
+        </form>
+        <form class="support-ticket-form support-view" id="support-track-form" data-support-view="track" hidden>
+            <label for="support-ticket-reference">Ticket reference</label>
+            <input id="support-ticket-reference" name="ticketReference" placeholder="FS-000001" pattern="FS-[0-9]{6,}" autocapitalize="characters" required>
+            <p class="support-hint">For privacy, a ticket can only be viewed in the browser session or signed-in account that submitted it.</p>
+            <button type="submit">Find ticket</button>
+        </form>
     </section>
 </dialog>
 <script type="module" src="/js/support-chat.js"></script>
