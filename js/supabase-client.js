@@ -11,6 +11,7 @@ export const supabase = createClient(authConfig.url, authConfig.anonKey, {
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
+    enablePasskey: true,
   },
 });
 

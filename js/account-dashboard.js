@@ -40,6 +40,48 @@ async function syncCart() {
   target.innerHTML = saved.length ? saved.map((item) => `<div class="saved-cart-row"><span><strong>${escapeText(item.product_name)}</strong><small>${item.quantity} × ${money(prices.get(item.product_name))}</small></span><strong>${money(prices.get(item.product_name) * item.quantity)}</strong></div>`).join("") : '<p class="empty-state">Your saved basket is empty. Add a few favourites while you shop.</p>';
 }
 
+function passkeyRowsFrom(result) {
+  const candidates = result?.data?.passkeys ?? result?.data ?? result?.passkeys ?? result;
+  return Array.isArray(candidates) ? candidates : [];
+}
+
+async function loadPasskeys() {
+  const list = document.querySelector("[data-passkey-list]");
+  if (!list) return;
+  if (typeof supabase.auth.passkey?.list !== "function") {
+    list.innerHTML = '<p class="empty-state">Passkey management is not available in this Supabase Auth configuration.</p>';
+    return;
+  }
+  try {
+    const { data, error } = await supabase.auth.passkey.list();
+    if (error) throw error;
+    const passkeys = passkeyRowsFrom(data);
+    list.innerHTML = passkeys.length ? passkeys.map((key) => {
+      const id = String(key.id ?? key.passkey_id ?? key.passkeyId ?? "");
+      const name = String(key.name ?? key.friendly_name ?? key.friendlyName ?? "Passkey");
+      const created = key.created_at ?? key.createdAt;
+      const date = created ? new Intl.DateTimeFormat("en-KE", { dateStyle: "medium" }).format(new Date(created)) : "";
+      return `<article class="passkey-row"><span><strong>${escapeText(name)}</strong>${date ? `<small>Added ${escapeText(date)}</small>` : ""}</span><button class="small-outline-button" type="button" data-remove-passkey="${escapeText(id)}" aria-label="Remove ${escapeText(name)}">Remove</button></article>`;
+    }).join("") : '<p class="empty-state">No passkeys registered yet.</p>';
+    list.querySelectorAll("[data-remove-passkey]").forEach((button) => button.addEventListener("click", async () => {
+      if (!button.dataset.removePasskey || typeof supabase.auth.passkey.delete !== "function") return;
+      if (!window.confirm("Remove this passkey from your account? You won’t be able to use it to sign in again.")) return;
+      button.disabled = true;
+      try {
+        const { error: deleteError } = await supabase.auth.passkey.delete({ passkeyId: button.dataset.removePasskey });
+        if (deleteError) throw deleteError;
+        showStatus("Passkey removed.", "success");
+        await loadPasskeys();
+      } catch {
+        showStatus("We couldn’t remove that passkey. Try again.", "error");
+        button.disabled = false;
+      }
+    }));
+  } catch {
+    list.innerHTML = '<p class="empty-state">Passkeys could not be loaded. Refresh the page to try again.</p>';
+  }
+}
+
 async function loadProfile() {
   const { data, error } = await supabase.from("customer_profiles").select("email,full_name,phone_number").eq("user_id", currentUser.id).single();
   if (error) throw error;
@@ -82,11 +124,33 @@ async function initialize() {
   }
   currentUser = session.user;
   try {
-    await Promise.all([loadProfile(), loadAddresses(), loadOrders(), syncCart()]);
+    await Promise.all([loadProfile(), loadAddresses(), loadOrders(), syncCart(), loadPasskeys()]);
   } catch {
     showStatus("Some account details could not be loaded. Refresh the page to try again.", "error");
   }
 }
+
+document.querySelector("[data-passkey-add]")?.addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  button.textContent = "Follow your device prompt…";
+  try {
+    if (typeof supabase.auth.registerPasskey !== "function") {
+      throw new Error("passkeys_unavailable");
+    }
+    const { error } = await supabase.auth.registerPasskey();
+    if (error) throw error;
+    showStatus("Passkey added to your account.", "success");
+    await loadPasskeys();
+  } catch (error) {
+    showStatus(error?.name === "NotAllowedError"
+      ? "Passkey setup was cancelled. You can try again when ready."
+      : "We couldn’t add a passkey. Check that this device supports passkeys and try again.", "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Add a passkey";
+  }
+});
 
 document.querySelector("[data-profile-form]").addEventListener("submit", async (event) => {
   event.preventDefault();
