@@ -4,6 +4,11 @@ const ticketList = document.querySelector("[data-support-ticket-list]");
 const ticketStatus = document.querySelector("[data-support-admin-status]");
 const settingsForm = document.querySelector("[data-support-settings-form]");
 const settingsStatus = document.querySelector("[data-support-settings-status]");
+const managersSection = document.querySelector("[data-support-managers]");
+const managerList = document.querySelector("[data-support-manager-list]");
+const managerStatus = document.querySelector("[data-support-managers-status]");
+const managerForm = document.querySelector("[data-support-manager-form]");
+const refreshButton = document.querySelector("[data-support-refresh]");
 
 const escapeText = (value) => String(value ?? "").replace(/[&<>\"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '\"': "&quot;" })[character]);
 const formatDate = (value) => {
@@ -31,7 +36,12 @@ async function supportFetch(url, options = {}) {
     cache: "no-store",
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || "Support data is temporarily unavailable.");
+  if (!response.ok) {
+    if (response.status === 401) throw new Error("Your session has expired. Please sign in again.");
+    if (response.status === 403) throw new Error(result.error || "You do not have permission to manage support.");
+    if (response.status >= 500) throw new Error(result.error || "Support services are temporarily unavailable. Please try again shortly.");
+    throw new Error(result.error || "The support request could not be completed. Please try again.");
+  }
   return result;
 }
 
@@ -65,14 +75,28 @@ function renderTickets(tickets) {
   });
 }
 
-async function loadTickets() {
+async function loadTickets({ announce = "" } = {}) {
+  if (refreshButton) {
+    refreshButton.disabled = true;
+    refreshButton.textContent = "Refreshing…";
+  }
+  ticketList.setAttribute("aria-busy", "true");
+  if (!ticketList.querySelector("[data-ticket-id]")) {
+    ticketList.innerHTML = '<p class="admin-empty">Loading support tickets…</p>';
+  }
   try {
     const result = await supportFetch("/api/admin/support?resource=tickets");
     renderTickets(Array.isArray(result.tickets) ? result.tickets : []);
-    setStatus(ticketStatus, "");
+    setStatus(ticketStatus, announce, announce ? "success" : "");
   } catch (error) {
     ticketList.innerHTML = '<p class="admin-empty">Support tickets could not be loaded.</p>';
     setStatus(ticketStatus, error.message, "error");
+  } finally {
+    ticketList.removeAttribute("aria-busy");
+    if (refreshButton) {
+      refreshButton.disabled = false;
+      refreshButton.textContent = "Refresh tickets";
+    }
   }
 }
 
@@ -172,6 +196,83 @@ settingsForm.addEventListener("submit", async (event) => {
   }
 });
 
-document.querySelector("[data-support-refresh]").addEventListener("click", loadTickets);
+function renderManagers({ superAdmins = [], managers = [] } = {}) {
+  const managerRows = managers.filter((member) => !member.is_super_admin);
+  const rows = superAdmins.map((admin) => `<article class="support-manager-row">
+      <div class="admin-user-identity"><span class="admin-user-initial" aria-hidden="true">SA</span><div><strong>${escapeText(admin.full_name || admin.email)}</strong><small>${escapeText(admin.email)}</small></div></div>
+      <span class="admin-badge">Super Admin · full support access</span>
+    </article>`);
+  for (const member of managerRows) {
+    const label = member.full_name || member.email || "Support manager";
+    rows.push(`<article class="support-manager-row">
+      <div class="admin-user-identity"><span class="admin-user-initial" aria-hidden="true">${escapeText(label.slice(0, 2).toUpperCase())}</span><div><strong>${escapeText(label)}</strong><small>${escapeText(member.email)}</small></div></div>
+      <span class="admin-badge ${member.is_active ? "" : "admin-badge-muted"}">${member.is_active ? "Support manager · active" : "Support manager · access revoked"}</span>
+      <button class="admin-button ${member.is_active ? "admin-button-danger" : "admin-button-secondary"}" type="button" data-support-manager-toggle data-manager-email="${escapeText(member.email)}" data-manager-active="${member.is_active ? "true" : "false"}">${member.is_active ? "Revoke access" : "Restore access"}</button>
+    </article>`);
+  }
+  managerList.innerHTML = rows.length ? rows.join("") : '<p class="admin-empty">No support managers have been added yet.</p>';
+}
+
+async function loadManagers({ announce = "" } = {}) {
+  try {
+    const result = await supportFetch("/api/admin/support?resource=managers");
+    if (!result.canManage) {
+      managersSection.hidden = true;
+      return;
+    }
+    managersSection.hidden = false;
+    renderManagers(result);
+    setStatus(managerStatus, announce, announce ? "success" : "");
+  } catch (error) {
+    setStatus(managerStatus, error.message, "error");
+  }
+}
+
+async function changeSupportManager(email, isActive) {
+  const result = await supportFetch("/api/admin/support?resource=managers", {
+    method: "PATCH",
+    body: JSON.stringify({ email, is_active: isActive }),
+  });
+  renderManagers(result);
+  return result;
+}
+
+managerForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const submit = managerForm.querySelector("button[type=submit]");
+  const email = managerForm.elements.email.value.trim().toLowerCase();
+  if (!email) return;
+  submit.disabled = true;
+  setStatus(managerStatus, "Granting support access…");
+  try {
+    const result = await changeSupportManager(email, true);
+    managerForm.reset();
+    const isSuperAdmin = (result.superAdmins || []).some((admin) => admin.email === email);
+    setStatus(managerStatus, isSuperAdmin ? `${email} is already a Super Admin with full support access.` : `Support manager access granted to ${email}.`, "success");
+  } catch (error) {
+    setStatus(managerStatus, error.message, "error");
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+managerList.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-support-manager-toggle]");
+  if (!button) return;
+  const email = button.dataset.managerEmail;
+  const isActive = button.dataset.managerActive === "true";
+  button.disabled = true;
+  setStatus(managerStatus, isActive ? "Revoking support access…" : "Restoring support access…");
+  try {
+    await changeSupportManager(email, !isActive);
+    setStatus(managerStatus, isActive ? `Support access revoked for ${email}.` : `Support access restored for ${email}.`, "success");
+  } catch (error) {
+    button.disabled = false;
+    setStatus(managerStatus, error.message, "error");
+  }
+});
+
+refreshButton.addEventListener("click", () => loadTickets({ announce: "Support tickets refreshed." }));
 loadTickets();
 loadSettings();
+loadManagers();

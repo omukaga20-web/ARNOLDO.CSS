@@ -109,6 +109,16 @@
           <button class="admin-button" type="submit">Save support settings</button>
         </form>
       </section>
+
+      <section id="support-team" class="admin-section" aria-labelledby="support-team-title" data-support-managers hidden>
+        <div class="admin-section-heading"><div><p class="admin-eyebrow">SUPPORT ACCESS</p><h2 id="support-team-title">Support managers</h2><p class="admin-section-subtitle">Super Admins always have full support access. Grant support manager access to another existing account by email.</p></div></div>
+        <p class="admin-status" data-support-managers-status role="status" aria-live="polite" hidden></p>
+        <form class="support-manager-form" data-support-manager-form>
+          <div class="admin-form-field"><label for="support-manager-email">Account email</label><input id="support-manager-email" name="email" type="email" autocomplete="off" maxlength="254" placeholder="manager@example.com" required></div>
+          <button class="admin-button" type="submit">Grant support access</button>
+        </form>
+        <div class="support-manager-list" data-support-manager-list><p class="admin-empty">Loading support managers…</p></div>
+      </section>
     </main>
   </div>
 

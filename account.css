@@ -75,6 +75,14 @@
 .default-badge, .count-badge { padding: 3px 7px; border-radius: 20px; background: #fff1d0; color: #704b00; font-size: .63rem; font-weight: 800; }
 .small-outline-button { min-height: 33px; flex: 0 0 auto; padding: 5px 9px; border: 1px solid #efc4c9; background: #fff; color: #b12332; font-size: .69rem; }
 .small-outline-button:hover { background: #fff3f4; }
+.passkey-divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .72rem; }
+.passkey-divider::before, .passkey-divider::after { height: 1px; flex: 1; background: var(--line); content: ""; }
+.passkey-action { min-height: 42px; margin-top: 10px; padding: 8px 12px; border-radius: 6px; font-size: .78rem; font-weight: 800; }
+.passkey-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.passkey-row { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 12px; padding: 10px; border: 1px solid #e8edf1; border-radius: 7px; background: #fbfcfd; color: var(--blue-deep); font-size: .78rem; }
+.passkey-row span { min-width: 0; overflow-wrap: anywhere; }
+.passkey-row small { display: block; margin-top: 4px; color: var(--muted); font-size: .7rem; }
+.passkey-action:disabled, .small-outline-button:disabled { cursor: wait; opacity: .65; }
 .address-editor { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 .address-editor summary { color: var(--blue); cursor: pointer; font-size: .78rem; font-weight: 800; }
 .address-form { margin-top: 12px; }

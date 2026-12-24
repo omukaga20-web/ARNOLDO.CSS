@@ -56,6 +56,7 @@ test("allows an active manager to reply to an existing ticket", async () => {
   global.fetch = async (url, options) => {
     const target = String(url);
     requests.push({ target, options });
+    if (target.includes("customer_admins?")) return { ok: true, status: 200, async json() { return []; } };
     if (target.endsWith("/auth/v1/user")) {
       return { ok: true, status: 200, async json() { return { id: ticketId, email: "manager@faidi.test" }; } };
     }
@@ -97,6 +98,7 @@ test("allows an active manager to update validated WhatsApp settings", async () 
   global.fetch = async (url, options) => {
     const target = String(url);
     requests.push({ target, options });
+    if (target.includes("customer_admins?")) return { ok: true, status: 200, async json() { return []; } };
     if (target.endsWith("/auth/v1/user")) {
       return { ok: true, status: 200, async json() { return { id: "123e4567-e89b-42d3-a456-426614174000", email: "manager@faidi.test" }; } };
     }
@@ -124,4 +126,101 @@ test("allows an active manager to update validated WhatsApp settings", async () 
   assert.equal(recorder.statusCode, 200);
   assert.equal(recorder.payload.settings.whatsapp_enabled, true);
   assert.ok(requests.some(({ target, options }) => target.includes("support_settings") && options.method === "PATCH"));
+});
+
+test("allows the Super Admin to load tickets without an admin_staff record", async () => {
+  const originalFetch = global.fetch;
+  const adminId = "123e4567-e89b-42d3-a456-426614174000";
+  global.fetch = async (url) => {
+    const target = String(url);
+    if (target.endsWith("/auth/v1/user")) return { ok: true, status: 200, async json() { return { id: adminId, email: "omukaga20@gmail.com" }; } };
+    if (target.includes("customer_admins?")) return { ok: true, status: 200, async json() { return [{ email: "omukaga20@gmail.com" }]; } };
+    if (target.includes("support_conversations?")) return { ok: true, status: 200, async json() { return [{ id: "323e4567-e89b-42d3-a456-426614174000", ticket_reference: "SUP-1", ticket_subject: "Delivery", ticket_status: "open", priority: "normal", channel: "chat", escalated: false, assigned_to: null, updated_at: new Date().toISOString() }]; } };
+    if (target.includes("support_messages?")) return { ok: true, status: 200, async json() { return []; } };
+    throw new Error(`unexpected endpoint: ${target}`);
+  };
+  const recorder = responseRecorder();
+  try {
+    await adminSupport({ method: "GET", headers: { authorization: "Bearer valid-session" }, query: { resource: "tickets" } }, recorder.res);
+  } finally {
+    global.fetch = originalFetch;
+  }
+  assert.equal(recorder.statusCode, 200);
+  assert.equal(recorder.payload.tickets.length, 1);
+});
+
+test("rejects revoked support managers", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async (url) => {
+    const target = String(url);
+    if (target.endsWith("/auth/v1/user")) return { ok: true, status: 200, async json() { return { id: "223e4567-e89b-42d3-a456-426614174000", email: "manager@faidi.test" }; } };
+    if (target.includes("customer_admins?")) return { ok: true, status: 200, async json() { return []; } };
+    if (target.includes("admin_staff?")) return { ok: true, status: 200, async json() { return []; } };
+    throw new Error(`unexpected endpoint: ${target}`);
+  };
+  const recorder = responseRecorder();
+  try {
+    await adminSupport({ method: "GET", headers: { authorization: "Bearer valid-session" }, query: { resource: "tickets" } }, recorder.res);
+  } finally {
+    global.fetch = originalFetch;
+  }
+  assert.equal(recorder.statusCode, 403);
+  assert.equal(recorder.payload.error, "Active support manager access is required.");
+});
+
+test("allows the Super Admin to grant support manager access to an existing account", async () => {
+  const originalFetch = global.fetch;
+  const adminId = "123e4567-e89b-42d3-a456-426614174000";
+  const managerId = "223e4567-e89b-42d3-a456-426614174000";
+  const requests = [];
+  global.fetch = async (url, options = {}) => {
+    const target = String(url);
+    requests.push({ target, options });
+    if (target.endsWith("/auth/v1/user")) return { ok: true, status: 200, async json() { return { id: adminId, email: "omukaga20@gmail.com" }; } };
+    if (target.includes("customer_admins?email=eq.")) return { ok: true, status: 200, async json() { return [{ email: "omukaga20@gmail.com" }]; } };
+    if (target.includes("customer_admins?")) return { ok: true, status: 200, async json() { return [{ email: "omukaga20@gmail.com", created_at: "2026-11-19T08:16:14Z" }]; } };
+    if (target.includes("customer_profiles?email=eq.")) return { ok: true, status: 200, async json() { return [{ user_id: managerId, email: "manager@faidi.test" }]; } };
+    if (target.includes("customer_profiles?email=in.")) return { ok: true, status: 200, async json() { return [{ user_id: adminId, email: "omukaga20@gmail.com", full_name: "Store Owner" }]; } };
+    if (target.includes("customer_profiles?user_id=in.")) return { ok: true, status: 200, async json() { return [{ user_id: managerId, email: "manager@faidi.test", full_name: "Shop Manager" }]; } };
+    if (target.includes("admin_staff?user_id=eq.")) return { ok: true, status: 200, async json() { return []; } };
+    if (target.includes("admin_staff?on_conflict=user_id") && options.method === "POST") return { ok: true, status: 201, async json() { return null; } };
+    if (target.includes("admin_staff?role=eq.manager")) return { ok: true, status: 200, async json() { return [{ user_id: managerId, role: "manager", is_active: true, created_at: "2026-12-24T09:00:00Z", updated_at: "2026-12-24T09:00:00Z" }]; } };
+    throw new Error(`unexpected endpoint: ${target}`);
+  };
+  const recorder = responseRecorder();
+  try {
+    await adminSupport({ method: "PATCH", headers: { authorization: "Bearer valid-session", host: "store.example", origin: "https://store.example" }, query: { resource: "managers" }, body: { email: "manager@faidi.test", is_active: true } }, recorder.res);
+  } finally {
+    global.fetch = originalFetch;
+  }
+  assert.equal(recorder.statusCode, 200);
+  assert.equal(recorder.payload.canManage, true);
+  assert.equal(recorder.payload.superAdmins[0].email, "omukaga20@gmail.com");
+  assert.equal(recorder.payload.managers[0].email, "manager@faidi.test");
+  const upsert = requests.find(({ target, options }) => target.includes("admin_staff?on_conflict=user_id") && options.method === "POST");
+  const payload = JSON.parse(upsert.options.body);
+  assert.equal(payload.user_id, managerId);
+  assert.equal(payload.role, "manager");
+  assert.equal(payload.is_active, true);
+  assert.equal(payload.created_by, adminId);
+});
+
+test("does not allow a support manager to grant support access", async () => {
+  const originalFetch = global.fetch;
+  const managerId = "223e4567-e89b-42d3-a456-426614174000";
+  global.fetch = async (url) => {
+    const target = String(url);
+    if (target.endsWith("/auth/v1/user")) return { ok: true, status: 200, async json() { return { id: managerId, email: "manager@faidi.test" }; } };
+    if (target.includes("customer_admins?")) return { ok: true, status: 200, async json() { return []; } };
+    if (target.includes("admin_staff?")) return { ok: true, status: 200, async json() { return [{ user_id: managerId, role: "manager" }]; } };
+    throw new Error(`unexpected endpoint: ${target}`);
+  };
+  const recorder = responseRecorder();
+  try {
+    await adminSupport({ method: "PATCH", headers: { authorization: "Bearer valid-session", host: "store.example", origin: "https://store.example" }, query: { resource: "managers" }, body: { email: "other@faidi.test", is_active: true } }, recorder.res);
+  } finally {
+    global.fetch = originalFetch;
+  }
+  assert.equal(recorder.statusCode, 403);
+  assert.match(recorder.payload.error, /Super Admin/);
 });

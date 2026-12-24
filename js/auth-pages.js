@@ -234,6 +234,25 @@ document.querySelectorAll("[data-auth-form]").forEach((form) => {
   });
 });
 
+document.querySelector("[data-passkey-login]")?.addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  button.textContent = "Waiting for your device…";
+  showStatus("");
+  try {
+    const { error } = await supabase.auth.signInWithPasskey();
+    if (error) throw error;
+    window.location.assign(safeNextPath(new URLSearchParams(window.location.search).get("next")));
+  } catch (error) {
+    showStatus(error?.name === "NotAllowedError"
+      ? "Passkey sign-in was cancelled or unavailable. Try again or use your password."
+      : "Passkey sign-in is unavailable for this account or device. Try your password instead.", "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Sign in with a passkey";
+  }
+});
+
 document.querySelectorAll("[data-toggle-password]").forEach((button) => {
   button.addEventListener("click", () => {
     const input = document.getElementById(button.getAttribute("aria-controls"));
