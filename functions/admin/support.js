@@ -1,8 +1,9 @@
-const { adminRequest, getSignedInUser } = require("../../lib/customer-account");
+const { adminRequest, getSignedInUser, isAdministratorEmail } = require("../../lib/customer-account");
 const { isSameOrigin, sendJson } = require("../../lib/http");
 const { sendCustomerReplyNotification } = require("../../lib/support-email");
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const STATUSES = new Set(["open", "in_progress", "waiting_on_customer", "resolved", "closed"]);
 const PRIORITIES = new Set(["low", "normal", "high", "urgent"]);
 const DEFAULT_SETTINGS = {
@@ -19,11 +20,87 @@ function requestBody(req) {
   return typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
 }
 
-async function requireSupportManager(req) {
+async function resolveSupportAccess(req) {
   const user = await getSignedInUser(req);
   if (!user) return null;
+  if (await isAdministratorEmail(user.email)) return { user, isSuperAdmin: true };
   const [staff] = await adminRequest(`admin_staff?user_id=eq.${encodeURIComponent(user.id)}&is_active=eq.true&role=eq.manager&select=user_id,role&limit=1`);
-  return staff ? user : null;
+  return staff ? { user, isSuperAdmin: false } : null;
+}
+
+async function listSupportManagers() {
+  const staff = await adminRequest("admin_staff?role=eq.manager&select=user_id,role,is_active,created_at,updated_at&order=created_at.asc");
+  const ids = staff.map(({ user_id: userId }) => userId).filter((userId) => UUID.test(userId));
+  const profiles = ids.length
+    ? await adminRequest(`customer_profiles?user_id=in.(${ids.map(encodeURIComponent).join(",")})&select=user_id,email,full_name&limit=200`)
+    : [];
+  const profileById = new Map(profiles.map((profile) => [profile.user_id, profile]));
+  const admins = await adminRequest("customer_admins?select=email,created_at&order=created_at.asc");
+  const adminEmails = admins.map(({ email }) => String(email || "").trim().toLowerCase()).filter(Boolean);
+  const adminProfiles = adminEmails.length
+    ? await adminRequest(`customer_profiles?email=in.(${adminEmails.map(encodeURIComponent).join(",")})&select=user_id,email,full_name&limit=200`)
+    : [];
+  const profileByEmail = new Map(adminProfiles.map((profile) => [String(profile.email || "").trim().toLowerCase(), profile]));
+  const superAdmins = adminEmails.map((email) => {
+    const profile = profileByEmail.get(email);
+    return {
+      email,
+      full_name: profile?.full_name || "",
+      user_id: profile?.user_id || null,
+      created_at: admins.find((admin) => String(admin.email || "").trim().toLowerCase() === email)?.created_at || null,
+    };
+  });
+  const managers = staff.map((member) => {
+    const profile = profileById.get(member.user_id);
+    const email = String(profile?.email || "").trim().toLowerCase();
+    return {
+      user_id: member.user_id,
+      email,
+      full_name: profile?.full_name || "",
+      is_active: member.is_active,
+      is_super_admin: adminEmails.includes(email),
+      created_at: member.created_at,
+      updated_at: member.updated_at,
+    };
+  });
+  return { superAdmins, managers };
+}
+
+async function updateSupportManager(access, body) {
+  if (!access.isSuperAdmin) return { status: 403, error: "Only a Super Admin can assign or revoke support manager access." };
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (!EMAIL.test(email) || email.length > 254) return { status: 400, error: "Enter a valid email address for an existing account." };
+  if (typeof body.is_active !== "boolean") return { status: 400, error: "Choose whether support manager access should be active." };
+
+  const [profile] = await adminRequest(`customer_profiles?email=eq.${encodeURIComponent(email)}&select=user_id,email&limit=1`);
+  if (!profile?.user_id) return { status: 404, error: "No customer account was found with that email address." };
+  const [existing] = await adminRequest(`admin_staff?user_id=eq.${encodeURIComponent(profile.user_id)}&select=user_id,role&limit=1`);
+
+  if (body.is_active) {
+    if (existing && existing.role !== "manager") {
+      return { status: 409, error: "This account already has a different staff role. Change that role before granting support access." };
+    }
+    await adminRequest("admin_staff?on_conflict=user_id", {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({
+        user_id: profile.user_id,
+        role: "manager",
+        is_active: true,
+        created_by: access.user.id,
+        updated_at: new Date().toISOString(),
+      }),
+    });
+  } else {
+    if (!existing) return { status: 404, error: "This account is not a support manager." };
+    await adminRequest(`admin_staff?user_id=eq.${encodeURIComponent(profile.user_id)}`, {
+      method: "PATCH",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ is_active: false, updated_at: new Date().toISOString() }),
+    });
+  }
+
+  return { status: 200, data: { ...(await listSupportManagers()), canManage: true } };
 }
 
 async function getSettings() {
@@ -82,9 +159,18 @@ module.exports = async function adminSupport(req, res) {
   if (req.method === "PATCH" && !isSameOrigin(req)) return sendJson(res, 403, { error: "Request origin could not be verified." });
 
   try {
-    const admin = await requireSupportManager(req);
-    if (!admin) return sendJson(res, 403, { error: "Active support manager access is required." });
+    const access = await resolveSupportAccess(req);
+    if (!access) return sendJson(res, 403, { error: "Active support manager access is required." });
     const resource = String(req.query?.resource || "tickets");
+
+    if (resource === "managers") {
+      if (req.method === "GET") return sendJson(res, 200, { ...(await listSupportManagers()), canManage: access.isSuperAdmin });
+      let body;
+      try { body = requestBody(req); } catch { return sendJson(res, 400, { error: "Enter valid support manager details." }); }
+      const result = await updateSupportManager(access, body);
+      if (result.error) return sendJson(res, result.status, { error: result.error });
+      return sendJson(res, result.status, result.data);
+    }
 
     if (resource === "settings") {
       if (req.method === "GET") return sendJson(res, 200, { settings: await getSettings() });
@@ -160,7 +246,7 @@ module.exports = async function adminSupport(req, res) {
       patch.priority = body.priority;
     }
     if (Object.hasOwn(body, "assigned_to")) {
-      if (body.assigned_to !== null && body.assigned_to !== admin.id) return sendJson(res, 400, { error: "Tickets may only be assigned to you or left unassigned." });
+      if (body.assigned_to !== null && body.assigned_to !== access.user.id) return sendJson(res, 400, { error: "Tickets may only be assigned to you or left unassigned." });
       patch.assigned_to = body.assigned_to;
     }
     if (Object.keys(patch).length === 1) return sendJson(res, 400, { error: "Choose a ticket field to update." });

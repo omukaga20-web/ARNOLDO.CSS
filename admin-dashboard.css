@@ -143,6 +143,16 @@
 .support-settings-form > .admin-check-row { min-height: 40px; }
 .support-settings-form > button { justify-self: start; }
 .support-settings-form input:disabled, .support-settings-form select:disabled, .support-admin-controls select:disabled { cursor: wait; opacity: .65; }
+.support-manager-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-bottom: 14px; }
+.support-manager-form .admin-form-field { min-width: 220px; max-width: 360px; flex: 1; gap: 5px; }
+.support-manager-form .admin-form-field label { color: #3d5065; font-size: .69rem; font-weight: 750; }
+.support-manager-form input { min-height: 40px; padding: 0 10px; border: 1px solid #d0dae3; border-radius: 6px; background: #fff; color: var(--admin-ink); font: inherit; font-size: .72rem; }
+.support-manager-form input:disabled, .support-manager-form .admin-button:disabled { cursor: wait; opacity: .65; }
+.support-manager-list { display: flex; flex-direction: column; gap: 8px; }
+.support-manager-row { display: grid; grid-template-columns: minmax(160px, 1.6fr) minmax(150px, 1fr) auto; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid #eaf0f4; border-radius: 7px; background: #fbfcfd; }
+.support-manager-row .admin-badge { justify-self: start; }
+.support-manager-row .admin-button { min-height: 34px; font-size: .68rem; }
+@media (max-width: 720px) { .support-manager-row { grid-template-columns: 1fr; } }
 .admin-dialog { width: min(520px, calc(100% - 24px)); max-width: none; max-height: min(90vh, 760px); margin: auto; padding: 0; overflow: auto; border: 1px solid var(--admin-line); border-radius: 11px; background: #fff; color: var(--admin-ink); box-shadow: 0 24px 80px rgba(8,32,57,.25); }
 .admin-dialog::backdrop { background: rgba(8,28,48,.56); backdrop-filter: blur(2px); }
 .admin-dialog-content { padding: 22px; }
