@@ -22,7 +22,7 @@ function requestBody(req) {
 
 async function resolveSupportAccess(req) {
   const user = await getSignedInUser(req);
-  if (!user) return null;
+  if (!user || user.aal !== "aal2") return null;
   if (await isAdministratorEmail(user.email)) return { user, isSuperAdmin: true };
   const [staff] = await adminRequest(`admin_staff?user_id=eq.${encodeURIComponent(user.id)}&is_active=eq.true&role=eq.manager&select=user_id,role&limit=1`);
   return staff ? { user, isSuperAdmin: false } : null;

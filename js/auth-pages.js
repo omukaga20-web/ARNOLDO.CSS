@@ -1,4 +1,6 @@
 import { authRedirect, supabase } from "./supabase-client.js";
+import { recordSignIn } from "./security-events.js";
+import { checkPasswordBreached } from "./password-safety.js";
 
 const status = document.querySelector("[data-auth-status]");
 const showStatus = (message, kind = "") => {
@@ -68,9 +70,13 @@ async function handleSignUp(form) {
   if (password !== confirmPassword) return showStatus("Your passwords do not match.", "error");
   if (password.length < 8) return showStatus("Use a password with at least 8 characters.", "error");
 
-  setBusy(form, true, "Creating your account…");
+  setBusy(form, true, "Checking your password…");
   showStatus("");
   try {
+    if (await checkPasswordBreached(password)) {
+      return showStatus("That password has appeared in a known data breach. Choose a password you haven’t used on another site.", "error");
+    }
+    setBusy(form, true, "Creating your account…");
     const response = await fetch("/api/auth/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -127,10 +133,15 @@ async function handleLogin(form) {
   setBusy(form, true, "Signing you in…");
   showStatus("");
   try {
-    const { error } = await supabase.auth.signInWithPassword(credential);
+    const { data, error } = await supabase.auth.signInWithPassword(credential);
     if (error) throw error;
-    void sendSecurityNotification("login-security");
-    window.location.assign(safeNextPath(new URLSearchParams(window.location.search).get("next")));
+    const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
+    if (data?.user) await recordSignIn(data.user);
+    if (data?.user && "email_confirmed_at" in data.user && !data.user.email_confirmed_at) {
+      window.location.assign(`/verify-email?next=${encodeURIComponent(next)}`);
+      return;
+    }
+    window.location.assign(next);
   } catch (error) {
     showStatus(authErrorMessage(error, "login"), "error");
   } finally {
@@ -182,9 +193,13 @@ async function handleResetPassword(form) {
   if (password !== confirmPassword) return showStatus("Your passwords do not match.", "error");
   if (password.length < 8) return showStatus("Use a password with at least 8 characters.", "error");
 
-  setBusy(form, true, "Saving password…");
+  setBusy(form, true, "Checking your password…");
   showStatus("");
   try {
+    if (await checkPasswordBreached(password)) {
+      return showStatus("That password has appeared in a known data breach. Choose a password you haven’t used on another site.", "error");
+    }
+    setBusy(form, true, "Saving password…");
     const { error } = await supabase.auth.updateUser({ password });
     if (error) throw error;
     await sendSecurityNotification("password-changed");
@@ -240,8 +255,9 @@ document.querySelector("[data-passkey-login]")?.addEventListener("click", async 
   button.textContent = "Waiting for your device…";
   showStatus("");
   try {
-    const { error } = await supabase.auth.signInWithPasskey();
+    const { data, error } = await supabase.auth.signInWithPasskey();
     if (error) throw error;
+    if (data?.user) await recordSignIn(data.user);
     window.location.assign(safeNextPath(new URLSearchParams(window.location.search).get("next")));
   } catch (error) {
     showStatus(error?.name === "NotAllowedError"

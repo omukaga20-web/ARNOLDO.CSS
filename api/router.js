@@ -12,6 +12,7 @@ const handlers = {
   "auth/config": () => require("../functions/auth/config"),
   "auth/forgot-password": () => require("../functions/auth/forgot-password"),
   "auth/notification": () => require("../functions/auth/notification"),
+  "auth/resend-verification": () => require("../functions/auth/resend-verification"),
   "auth/signup": () => require("../functions/auth/signup"),
   "payments/callback": () => require("../functions/payments/callback"),
   "payments/create": () => require("../functions/payments/create"),

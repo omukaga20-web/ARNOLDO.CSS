@@ -241,3 +241,22 @@
   .support-admin-reply-form { align-items: stretch; flex-direction: column; }
   .support-admin-reply-form .admin-button { width: 100%; }
 }
+.admin-mfa-gate { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: var(--admin-paper); overflow-y: auto; }
+.admin-mfa-gate[hidden] { display: none; }
+.admin-mfa-card { width: min(440px, 100%); padding: 28px; border: 1px solid var(--admin-line); border-radius: 12px; background: #fff; box-shadow: 0 18px 44px rgba(14,40,72,.12); }
+.admin-mfa-card .admin-brand { padding: 0 0 18px; }
+.admin-mfa-card .admin-brand span { color: var(--admin-ink); }
+.admin-mfa-card h1 { margin: 6px 0 10px; color: var(--admin-ink); font-size: 1.35rem; font-weight: 900; letter-spacing: -.03em; }
+.admin-mfa-copy { margin: 0 0 14px; color: var(--admin-muted); font-size: .8rem; line-height: 1.55; }
+.admin-mfa-body { margin-bottom: 14px; }
+.admin-mfa-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+.admin-mfa-form { display: flex; flex-direction: column; gap: 8px; }
+.admin-mfa-form label { color: var(--admin-ink); font-size: .72rem; font-weight: 700; }
+.admin-mfa-form input { min-height: 42px; padding: 0 11px; border: 1px solid var(--admin-line); border-radius: 7px; background: #fff; color: var(--admin-ink); font-size: .9rem; letter-spacing: .2em; }
+.admin-mfa-form input:focus-visible { outline: 2px solid var(--admin-blue); outline-offset: 1px; }
+.admin-mfa-enroll { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.admin-mfa-hint { margin: 0; color: var(--admin-muted); font-size: .74rem; line-height: 1.5; }
+.admin-mfa-qr { display: block; width: 176px; height: 176px; border: 1px solid var(--admin-line); border-radius: 8px; background: #fff; }
+.admin-mfa-secret { display: inline-block; align-self: flex-start; padding: 7px 9px; border: 1px dashed var(--admin-line); border-radius: 6px; background: var(--admin-paper); color: var(--admin-ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; letter-spacing: .08em; overflow-wrap: anywhere; }
+body.admin-mfa-locked { overflow: hidden; }
+@media (max-width: 560px) { .admin-mfa-card { padding: 22px 18px; } }

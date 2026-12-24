@@ -5,6 +5,9 @@ process.env.SUPABASE_PUBLISHABLE_KEY ||= "test-anon-key";
 process.env.SUPABASE_SERVICE_ROLE_KEY ||= "test-service-key";
 const adminSupport = require("../functions/admin/support");
 
+const encodeSegment = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+const sessionToken = (aal = "aal2") => `${encodeSegment({ alg: "HS256", typ: "JWT" })}.${encodeSegment({ aal })}.signature`;
+
 function responseRecorder() {
   let statusCode = 200;
   let payload;
@@ -72,7 +75,7 @@ test("allows an active manager to reply to an existing ticket", async () => {
   const recorder = responseRecorder();
   const req = {
     method: "PATCH",
-    headers: { authorization: "Bearer valid-session", host: "store.example", origin: "https://store.example" },
+    headers: { authorization: `Bearer ${sessionToken()}`, host: "store.example", origin: "https://store.example" },
     query: { resource: "tickets" },
     body: { action: "reply", id: ticketId, message: "Your delivery is scheduled for follow-up." },
   };
@@ -114,7 +117,7 @@ test("allows an active manager to update validated WhatsApp settings", async () 
   const recorder = responseRecorder();
   const req = {
     method: "PATCH",
-    headers: { authorization: "Bearer valid-session", host: "store.example", origin: "https://store.example" },
+    headers: { authorization: `Bearer ${sessionToken()}`, host: "store.example", origin: "https://store.example" },
     query: { resource: "settings" },
     body: { whatsapp_enabled: true, whatsapp_number: "254712345678", agent_status: "online" },
   };
@@ -141,7 +144,7 @@ test("allows the Super Admin to load tickets without an admin_staff record", asy
   };
   const recorder = responseRecorder();
   try {
-    await adminSupport({ method: "GET", headers: { authorization: "Bearer valid-session" }, query: { resource: "tickets" } }, recorder.res);
+    await adminSupport({ method: "GET", headers: { authorization: `Bearer ${sessionToken()}` }, query: { resource: "tickets" } }, recorder.res);
   } finally {
     global.fetch = originalFetch;
   }
@@ -160,7 +163,7 @@ test("rejects revoked support managers", async () => {
   };
   const recorder = responseRecorder();
   try {
-    await adminSupport({ method: "GET", headers: { authorization: "Bearer valid-session" }, query: { resource: "tickets" } }, recorder.res);
+    await adminSupport({ method: "GET", headers: { authorization: `Bearer ${sessionToken()}` }, query: { resource: "tickets" } }, recorder.res);
   } finally {
     global.fetch = originalFetch;
   }
@@ -189,7 +192,7 @@ test("allows the Super Admin to grant support manager access to an existing acco
   };
   const recorder = responseRecorder();
   try {
-    await adminSupport({ method: "PATCH", headers: { authorization: "Bearer valid-session", host: "store.example", origin: "https://store.example" }, query: { resource: "managers" }, body: { email: "manager@faidi.test", is_active: true } }, recorder.res);
+    await adminSupport({ method: "PATCH", headers: { authorization: `Bearer ${sessionToken()}`, host: "store.example", origin: "https://store.example" }, query: { resource: "managers" }, body: { email: "manager@faidi.test", is_active: true } }, recorder.res);
   } finally {
     global.fetch = originalFetch;
   }
@@ -217,7 +220,7 @@ test("does not allow a support manager to grant support access", async () => {
   };
   const recorder = responseRecorder();
   try {
-    await adminSupport({ method: "PATCH", headers: { authorization: "Bearer valid-session", host: "store.example", origin: "https://store.example" }, query: { resource: "managers" }, body: { email: "other@faidi.test", is_active: true } }, recorder.res);
+    await adminSupport({ method: "PATCH", headers: { authorization: `Bearer ${sessionToken()}`, host: "store.example", origin: "https://store.example" }, query: { resource: "managers" }, body: { email: "other@faidi.test", is_active: true } }, recorder.res);
   } finally {
     global.fetch = originalFetch;
   }
