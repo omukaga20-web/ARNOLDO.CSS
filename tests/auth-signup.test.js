@@ -176,7 +176,7 @@ test("keeps duplicate-email responses generic and points customers to recovery",
       return new Response(JSON.stringify({ data: [{ name: "mail.example.org", status: "verified" }] }), { status: 200 });
     }
     if (target.endsWith("/auth/v1/admin/generate_link")) {
-      return new Response(JSON.stringify({ code: "email_exists" }), { status: 422 });
+      return new Response(JSON.stringify({ code: 422, error_code: "email_exists", msg: "A user with this email address has already been registered" }), { status: 422 });
     }
     throw new Error("unexpected_provider_call");
   };
