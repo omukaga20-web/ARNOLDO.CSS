@@ -1,6 +1,7 @@
 import { authRedirect, setSessionPersistence, supabase } from "./supabase-client.js";
 import { recordSignIn } from "./security-events.js";
 import { checkPasswordBreached } from "./password-safety.js";
+import { safeNextPath } from "./auth-redirect.js";
 
 const status = document.querySelector("[data-auth-status]");
 const showStatus = (message, kind = "") => {
@@ -30,12 +31,6 @@ function normalizeKenyanPhone(value) {
   const compact = input.replace(/[()\s-]/g, "");
   const match = compact.match(/^(?:0|\+?254)([17]\d{8})$/);
   return match ? `+254${match[1]}` : null;
-}
-
-function safeNextPath(value, fallback = "/account") {
-  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//")
-    ? value
-    : fallback;
 }
 
 function authErrorMessage(error, context) {

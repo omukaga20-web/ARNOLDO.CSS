@@ -1,4 +1,5 @@
 const { isSameOrigin, sendJson } = require("../../lib/http");
+const { resolveAuthRedirect } = require("../../lib/auth-redirect");
 const {
   RESET_LIMIT,
   WINDOW_MS,
@@ -13,25 +14,6 @@ const { consumeRateLimit } = require("../../lib/auth-rate-limit");
 const GENERIC_RESPONSE = {
   message: "If an account matches that email, password reset instructions will arrive shortly.",
 };
-
-function recoveryRedirect(req, redirectTo) {
-  if (typeof redirectTo !== "string" || redirectTo.length > 2048) return null;
-  try {
-    const requested = new URL(redirectTo);
-    const requestOrigin = new URL(req.headers.origin);
-    const configuredRedirect = process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL;
-    const configuredOrigin = configuredRedirect ? new URL(configuredRedirect).origin : null;
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.SITE_URL;
-    const siteOrigin = siteUrl ? new URL(siteUrl).origin : null;
-    const allowedOrigins = new Set([requestOrigin.origin, configuredOrigin, siteOrigin].filter(Boolean));
-    if (!allowedOrigins.has(requested.origin)) return null;
-    if (requested.searchParams.get("next") !== "/reset-password") return null;
-    if (requested.username || requested.password || requested.hash) return null;
-    return requested.toString();
-  } catch {
-    return null;
-  }
-}
 
 module.exports = async function requestPasswordReset(req, res) {
   if (req.method !== "POST") {
@@ -49,7 +31,7 @@ module.exports = async function requestPasswordReset(req, res) {
   }
 
   const email = String(req.body?.email || "").trim().toLowerCase();
-  const redirectTo = recoveryRedirect(req, req.body?.redirectTo);
+  const redirectTo = resolveAuthRedirect(req, req.body?.redirectTo, "/reset-password");
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !redirectTo) {
     return sendJson(res, 400, { error: "Enter a valid email address and request a new reset link." });
   }

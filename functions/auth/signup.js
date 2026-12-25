@@ -1,4 +1,5 @@
 const { isSameOrigin, sendJson } = require("../../lib/http");
+const { resolveAuthRedirect } = require("../../lib/auth-redirect");
 const {
   WINDOW_MS,
   RESET_LIMIT,
@@ -15,26 +16,6 @@ const { normalizeKenyanPhone } = require("../../lib/kenyan-phone");
 const GENERIC_RESPONSE = {
   message: "If this address can be registered, you’ll receive a confirmation email. If you already have an account, sign in or reset your password.",
 };
-
-function signupRedirect(req, redirectTo) {
-  if (typeof redirectTo !== "string" || redirectTo.length > 2048) return null;
-  try {
-    const requested = new URL(redirectTo);
-    const requestOrigin = new URL(req.headers.origin);
-    const configuredRedirect = process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL;
-    const configured = configuredRedirect ? new URL(configuredRedirect) : null;
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.SITE_URL;
-    const siteOrigin = siteUrl ? new URL(siteUrl).origin : null;
-    const allowedOrigins = new Set([requestOrigin.origin, configured?.origin, siteOrigin].filter(Boolean));
-    const allowedPaths = new Set(["/auth/callback", configured?.pathname].filter(Boolean));
-    if (!allowedOrigins.has(requested.origin) || !allowedPaths.has(requested.pathname)) return null;
-    if (requested.searchParams.get("next") !== "/account") return null;
-    if (requested.username || requested.password || requested.hash) return null;
-    return requested.toString();
-  } catch {
-    return null;
-  }
-}
 
 module.exports = async function createAccountWithEmailConfirmation(req, res) {
   if (req.method !== "POST") {
@@ -57,7 +38,7 @@ module.exports = async function createAccountWithEmailConfirmation(req, res) {
   const fullName = String(req.body?.fullName || "").trim();
   const phone = normalizeKenyanPhone(req.body?.phone);
   const termsAccepted = req.body?.terms === true;
-  const redirectTo = signupRedirect(req, req.body?.redirectTo);
+  const redirectTo = resolveAuthRedirect(req, req.body?.redirectTo, "/account");
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return sendJson(res, 400, { error: "Enter a valid email address." });
   }
