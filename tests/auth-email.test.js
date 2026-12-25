@@ -52,6 +52,31 @@ test("sends Supabase recovery redirects in the REST API format", async () => {
   }
 });
 
+test("keeps the machine-readable Supabase error code when a numeric status is also returned", async () => {
+  const savedSupabaseUrl = process.env.SUPABASE_URL;
+  const savedServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  process.env.SUPABASE_URL = "https://supabase.example";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-key";
+  global.fetch = async () => new Response(JSON.stringify({
+    code: 422,
+    error_code: "email_exists",
+    msg: "A user with this email address has already been registered",
+  }), { status: 422 });
+
+  try {
+    await assert.rejects(
+      () => createRecoveryLink("person@example.org", "https://shop.example/auth/callback?next=%2Freset-password"),
+      (error) => error.message === "supabase_recovery_link_failed" && error.providerCode === "email_exists",
+    );
+  } finally {
+    global.fetch = savedFetch;
+    if (savedSupabaseUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = savedSupabaseUrl;
+    if (savedServiceKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    else process.env.SUPABASE_SERVICE_ROLE_KEY = savedServiceKey;
+  }
+});
+
 test("sends only when Resend confirms the configured domain is verified", async () => {
   process.env.RESEND_API_KEY = "test-only-key";
   process.env.RESEND_EMAIL_DOMAIN = "mail.example.org";

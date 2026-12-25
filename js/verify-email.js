@@ -1,4 +1,5 @@
 import { supabase } from "./supabase-client.js";
+import { safeNextPath } from "./auth-redirect.js";
 
 const status = document.querySelector("[data-auth-status]");
 const message = document.querySelector("[data-verify-message]");
@@ -10,11 +11,6 @@ const showStatus = (text, kind = "") => {
   status.dataset.kind = kind;
   status.hidden = !text;
 };
-
-function safeNextPath(value) {
-  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return "/account";
-  return value;
-}
 
 async function initialize() {
   const { data: { session }, error } = await supabase.auth.getSession();

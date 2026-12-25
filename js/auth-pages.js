@@ -1,6 +1,7 @@
-import { authRedirect, supabase } from "./supabase-client.js";
+import { authRedirect, setSessionPersistence, supabase } from "./supabase-client.js";
 import { recordSignIn } from "./security-events.js";
 import { checkPasswordBreached } from "./password-safety.js";
+import { safeNextPath } from "./auth-redirect.js";
 
 const status = document.querySelector("[data-auth-status]");
 const showStatus = (message, kind = "") => {
@@ -30,12 +31,6 @@ function normalizeKenyanPhone(value) {
   const compact = input.replace(/[()\s-]/g, "");
   const match = compact.match(/^(?:0|\+?254)([17]\d{8})$/);
   return match ? `+254${match[1]}` : null;
-}
-
-function safeNextPath(value, fallback = "/account") {
-  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//")
-    ? value
-    : fallback;
 }
 
 function authErrorMessage(error, context) {
@@ -130,6 +125,7 @@ async function handleLogin(form) {
     ? { email: identifier.toLowerCase(), password }
     : { phone: identifier, password };
 
+  setSessionPersistence(values.get("remember") === "on");
   setBusy(form, true, "Signing you in…");
   showStatus("");
   try {
@@ -165,9 +161,15 @@ async function handleForgotPassword(form) {
     showStatus(result.message || "If an account matches that email, password reset instructions will arrive shortly.", "success");
     form.reset();
   } catch (error) {
-    showStatus(error.status === 429
+    const statusCode = Number(error.status);
+    const rejected = statusCode >= 400 && statusCode < 500;
+    showStatus(statusCode === 429
       ? "Too many attempts. Please wait a little and try again."
-      : "Password reset is temporarily unavailable. Please try again later.", "error");
+      : rejected
+        ? error.message && error.message !== "reset_unavailable"
+          ? error.message
+          : "Enter a valid email address and request a new reset link."
+        : "Password reset is temporarily unavailable. Please try again later.", "error");
   } finally {
     setBusy(form, false);
   }
@@ -251,6 +253,8 @@ document.querySelectorAll("[data-auth-form]").forEach((form) => {
 
 document.querySelector("[data-passkey-login]")?.addEventListener("click", async (event) => {
   const button = event.currentTarget;
+  const form = button.closest("form");
+  setSessionPersistence(!form || new FormData(form).get("remember") === "on");
   button.disabled = true;
   button.textContent = "Waiting for your device…";
   showStatus("");
