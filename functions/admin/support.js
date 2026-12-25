@@ -257,7 +257,8 @@ module.exports = async function adminSupport(req, res) {
     });
     if (!updated?.length) return sendJson(res, 404, { error: "Ticket not found." });
     return sendJson(res, 200, { ticket: updated[0] });
-  } catch {
+  } catch (error) {
+    console.error("[admin-support] request_failed", { category: error?.message || "unknown_error" });
     return sendJson(res, 503, { error: "Support administration is temporarily unavailable." });
   }
 };

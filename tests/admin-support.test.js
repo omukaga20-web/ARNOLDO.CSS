@@ -131,6 +131,42 @@ test("allows an active manager to update validated WhatsApp settings", async () 
   assert.ok(requests.some(({ target, options }) => target.includes("support_settings") && options.method === "PATCH"));
 });
 
+test("hides database errors when saving support settings fails", async () => {
+  const originalFetch = global.fetch;
+  const originalError = console.error;
+  const logged = [];
+  console.error = (...args) => { logged.push(args); };
+  global.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target.includes("customer_admins?")) return { ok: true, status: 200, async json() { return []; } };
+    if (target.endsWith("/auth/v1/user")) {
+      return { ok: true, status: 200, async json() { return { id: "123e4567-e89b-42d3-a456-426614174000", email: "manager@faidi.test" }; } };
+    }
+    if (target.includes("admin_staff?")) {
+      return { ok: true, status: 200, async json() { return [{ user_id: "123e4567-e89b-42d3-a456-426614174000", role: "manager" }]; } };
+    }
+    if (target.includes("support_settings?id=eq.true") && options.method === "PATCH") {
+      return { ok: false, status: 400, async json() { return { message: "new row violates check constraint" }; } };
+    }
+    throw new Error("unexpected endpoint");
+  };
+  const recorder = responseRecorder();
+  try {
+    await adminSupport({
+      method: "PATCH",
+      headers: { authorization: `Bearer ${sessionToken()}`, host: "store.example", origin: "https://store.example" },
+      query: { resource: "settings" },
+      body: { whatsapp_enabled: true, whatsapp_number: "254712345678", agent_status: "online" },
+    }, recorder.res);
+  } finally {
+    global.fetch = originalFetch;
+    console.error = originalError;
+  }
+  assert.equal(recorder.statusCode, 503);
+  assert.equal(recorder.payload.error, "Support administration is temporarily unavailable.");
+  assert.ok(logged.some(([label]) => label === "[admin-support] request_failed"));
+});
+
 test("allows the Super Admin to load tickets without an admin_staff record", async () => {
   const originalFetch = global.fetch;
   const adminId = "123e4567-e89b-42d3-a456-426614174000";
