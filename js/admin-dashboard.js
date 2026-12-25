@@ -1,4 +1,5 @@
 import { supabase } from "./supabase-client.js";
+import { ensureAdminMfa } from "./admin-mfa-gate.js";
 
 const status = document.querySelector("[data-admin-status]");
 const productDialog = document.querySelector("[data-product-dialog]");
@@ -262,6 +263,14 @@ async function initialize() {
   document.querySelector("[data-admin-email]").textContent = email;
   document.querySelector("[data-admin-name]").textContent = (session.user.user_metadata?.full_name || session.user.user_metadata?.display_name || email.split("@")[0]).split(/[\s._-]+/)[0];
   document.querySelector("[data-admin-avatar]").textContent = email.slice(0, 1).toUpperCase();
+  let cleared = false;
+  try {
+    cleared = await ensureAdminMfa();
+  } catch {
+    showStatus("Administrator access could not be verified. Sign in again to continue.", "error");
+    return;
+  }
+  if (!cleared) return;
   try {
     await Promise.all([loadDashboard(), loadBranding()]);
     await loadInventory();

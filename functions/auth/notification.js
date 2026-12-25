@@ -8,7 +8,16 @@ const {
 } = require("../../lib/auth-email");
 const { consumeRateLimit } = require("../../lib/auth-rate-limit");
 
-const EVENTS = new Set(["password-changed", "login-security"]);
+const EVENT_TEMPLATES = new Map([
+  ["password-changed", "passwordChanged"],
+  ["login-security", "loginSecurity"],
+  ["new-device", "newDevice"],
+  ["passkey-added", "passkeyAdded"],
+  ["passkey-removed", "passkeyRemoved"],
+  ["email-change", "emailChange"],
+  ["mfa-enabled", "mfaEnabled"],
+  ["mfa-disabled", "mfaDisabled"],
+]);
 
 module.exports = async function sendAccountNotification(req, res) {
   if (req.method !== "POST") {
@@ -17,7 +26,7 @@ module.exports = async function sendAccountNotification(req, res) {
   }
   if (!isSameOrigin(req)) return sendJson(res, 403, { error: "Request not allowed." });
   const event = String(req.body?.event || "");
-  if (!EVENTS.has(event)) return sendJson(res, 400, { error: "Invalid notification type." });
+  if (!EVENT_TEMPLATES.has(event)) return sendJson(res, 400, { error: "Invalid notification type." });
 
   try {
     const user = await getAuthenticatedUser(req);
@@ -27,7 +36,7 @@ module.exports = async function sendAccountNotification(req, res) {
     }
 
     const emailConfig = getEmailConfig();
-    const type = event === "password-changed" ? "passwordChanged" : "loginSecurity";
+    const type = EVENT_TEMPLATES.get(event);
     const message = renderEmail(type, {
       origin: new URL(req.headers.origin).origin,
       supportEmail: emailConfig.supportEmail,

@@ -1,5 +1,8 @@
 import { supabase } from "./supabase-client.js";
+import { initSecurityCenter } from "./account-security.js";
+import { recordSecurityEvent, sendSecurityNotification } from "./security-events.js";
 
+let securityCenter;
 const status = document.querySelector("[data-dashboard-status]");
 const showStatus = (message, kind = "") => {
   status.textContent = message;
@@ -71,7 +74,10 @@ async function loadPasskeys() {
         const { error: deleteError } = await supabase.auth.passkey.delete({ passkeyId: button.dataset.removePasskey });
         if (deleteError) throw deleteError;
         showStatus("Passkey removed.", "success");
+        await recordSecurityEvent("passkey_removed");
+        void sendSecurityNotification("passkey-removed");
         await loadPasskeys();
+        await securityCenter?.refresh();
       } catch {
         showStatus("We couldn’t remove that passkey. Try again.", "error");
         button.disabled = false;
@@ -123,8 +129,13 @@ async function initialize() {
     return;
   }
   currentUser = session.user;
+  if ("email_confirmed_at" in currentUser && !currentUser.email_confirmed_at) {
+    window.location.replace(`/verify-email?next=${encodeURIComponent("/account")}`);
+    return;
+  }
+  securityCenter = initSecurityCenter({ user: currentUser, showStatus, escapeText });
   try {
-    await Promise.all([loadProfile(), loadAddresses(), loadOrders(), syncCart(), loadPasskeys()]);
+    await Promise.all([loadProfile(), loadAddresses(), loadOrders(), syncCart(), loadPasskeys(), securityCenter.refresh()]);
   } catch {
     showStatus("Some account details could not be loaded. Refresh the page to try again.", "error");
   }
@@ -141,7 +152,10 @@ document.querySelector("[data-passkey-add]")?.addEventListener("click", async (e
     const { error } = await supabase.auth.registerPasskey();
     if (error) throw error;
     showStatus("Passkey added to your account.", "success");
+    await recordSecurityEvent("passkey_added");
+    void sendSecurityNotification("passkey-added");
     await loadPasskeys();
+    await securityCenter?.refresh();
   } catch (error) {
     showStatus(error?.name === "NotAllowedError"
       ? "Passkey setup was cancelled. You can try again when ready."
@@ -162,6 +176,30 @@ document.querySelector("[data-profile-form]").addEventListener("submit", async (
   const { error } = await supabase.from("customer_profiles").update({ full_name, phone_number: phone_number || null }).eq("user_id", currentUser.id);
   if (error) showStatus("We couldn’t save your profile. Check your phone number and try again.", "error");
   else { showStatus("Your profile has been saved.", "success"); await loadProfile(); }
+});
+
+document.querySelector("[data-email-form]")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const email = String(new FormData(form).get("email") || "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return showStatus("Enter a valid email address.", "error");
+  if (email === String(currentUser.email || "").toLowerCase()) return showStatus("That is already your email address.", "error");
+  const button = form.querySelector("button[type=submit]");
+  button.disabled = true;
+  try {
+    const { error } = await supabase.auth.updateUser({ email });
+    if (error) throw error;
+    await recordSecurityEvent("email_change_requested");
+    void sendSecurityNotification("email-change");
+    showStatus("Check your current inbox to approve the change, then confirm the new address. Your email stays the same until both are confirmed.", "success");
+    form.reset();
+  } catch (error) {
+    showStatus(error?.status === 429
+      ? "Too many requests. Please wait a little and try again."
+      : "We couldn’t start the email change. Try again in a moment.", "error");
+  } finally {
+    button.disabled = false;
+  }
 });
 
 document.querySelector("[data-address-form]").addEventListener("submit", async (event) => {
