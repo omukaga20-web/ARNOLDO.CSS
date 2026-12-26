@@ -20,6 +20,7 @@
     { "source": "/api/admin/users", "destination": "/api/router?_dispatch=admin/users" },
     { "source": "/api/auth/config", "destination": "/api/router?_dispatch=auth/config" },
     { "source": "/api/auth/forgot-password", "destination": "/api/router?_dispatch=auth/forgot-password" },
+    { "source": "/api/auth/login-code", "destination": "/api/router?_dispatch=auth/login-code" },
     { "source": "/api/auth/notification", "destination": "/api/router?_dispatch=auth/notification" },
     { "source": "/api/auth/resend-verification", "destination": "/api/router?_dispatch=auth/resend-verification" },
     { "source": "/api/auth/signup", "destination": "/api/router?_dispatch=auth/signup" },

@@ -20,6 +20,7 @@ const apiHandlers = new Map([
   ["/api/payments/stripe-webhook", require("./functions/payments/stripe-webhook")],
   ["/api/auth/config", require("./functions/auth/config")],
   ["/api/auth/forgot-password", require("./functions/auth/forgot-password")],
+  ["/api/auth/login-code", require("./functions/auth/login-code")],
   ["/api/auth/notification", require("./functions/auth/notification")],
   ["/api/auth/resend-verification", require("./functions/auth/resend-verification")],
   ["/api/auth/signup", require("./functions/auth/signup")],

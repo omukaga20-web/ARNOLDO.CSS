@@ -11,6 +11,7 @@ const handlers = {
   "admin/users": () => require("../functions/admin/users"),
   "auth/config": () => require("../functions/auth/config"),
   "auth/forgot-password": () => require("../functions/auth/forgot-password"),
+  "auth/login-code": () => require("../functions/auth/login-code"),
   "auth/notification": () => require("../functions/auth/notification"),
   "auth/resend-verification": () => require("../functions/auth/resend-verification"),
   "auth/signup": () => require("../functions/auth/signup"),

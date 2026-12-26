@@ -40,6 +40,7 @@ function authErrorMessage(error, context) {
   if (code === "over_email_send_rate_limit" || statusCode === 429) return "Too many attempts. Please wait a little and try again.";
   if (code === "email_address_invalid") return "Enter a valid email address.";
   if (context === "login" && ["invalid_credentials", "user_not_found", "invalid_grant"].includes(code)) return "The email/phone or password is incorrect.";
+  if (context === "login" && error?.fromServer && error.message) return error.message;
   if (context === "signup" && Number.isInteger(statusCode) && statusCode >= 400 && statusCode < 600 && error.message && error.message !== "signup_unavailable") {
     return error.message;
   }
@@ -117,31 +118,155 @@ async function sendSecurityNotification(event) {
   }
 }
 
+const loginForm = document.querySelector('[data-auth-form="login"]');
+const loginCodeForm = document.querySelector('[data-auth-form="login-code"]');
+const loginCodeStatus = document.querySelector("[data-login-code-status]");
+const loginTitle = document.querySelector("[data-login-title]");
+const loginIntro = document.querySelector("[data-login-intro]");
+const loginExtras = document.querySelectorAll("[data-login-extra]");
+const originalLoginTitle = loginTitle?.textContent || "";
+const originalLoginIntro = loginIntro?.textContent || "";
+let pendingLogin = null;
+
+function showLoginCodeStatus(message, kind = "") {
+  if (!loginCodeStatus) return;
+  loginCodeStatus.textContent = message;
+  loginCodeStatus.dataset.kind = kind;
+  loginCodeStatus.hidden = !message;
+}
+
+async function postLoginCode(payload) {
+  const response = await fetch("/api/auth/login-code", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify(payload),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw Object.assign(new Error(result.error || "login_code_unavailable"), {
+      status: response.status,
+      fromServer: true,
+      reason: result.code,
+    });
+  }
+  return result;
+}
+
+function showLoginCodeStep(pending, message) {
+  pendingLogin = pending;
+  if (loginForm) loginForm.hidden = true;
+  if (loginCodeForm) {
+    loginCodeForm.hidden = false;
+    loginCodeForm.reset();
+  }
+  if (loginTitle) loginTitle.textContent = "Confirm it’s you";
+  if (loginIntro) loginIntro.textContent = message;
+  loginExtras.forEach((element) => { element.hidden = true; });
+  showStatus("");
+  showLoginCodeStatus("");
+  loginCodeForm?.querySelector('input[name="code"]')?.focus();
+}
+
+function showLoginForm() {
+  pendingLogin = null;
+  if (loginCodeForm) loginCodeForm.hidden = true;
+  if (loginForm) loginForm.hidden = false;
+  if (loginTitle) loginTitle.textContent = originalLoginTitle;
+  if (loginIntro) loginIntro.textContent = originalLoginIntro;
+  loginExtras.forEach((element) => { element.hidden = false; });
+  showLoginCodeStatus("");
+  showStatus("");
+  loginForm?.querySelector('input[name="identifier"]')?.focus();
+}
+
 async function handleLogin(form) {
   const values = new FormData(form);
   const identifier = String(values.get("identifier") || "").trim();
   const password = String(values.get("password") || "");
-  const credential = identifier.includes("@")
-    ? { email: identifier.toLowerCase(), password }
-    : { phone: identifier, password };
+  const remember = values.get("remember") === "on";
 
-  setSessionPersistence(values.get("remember") === "on");
-  setBusy(form, true, "Signing you in…");
+  setBusy(form, true, "Checking your details…");
   showStatus("");
   try {
-    const { data, error } = await supabase.auth.signInWithPassword(credential);
-    if (error) throw error;
-    const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
-    if (data?.user) await recordSignIn(data.user);
-    if (data?.user && "email_confirmed_at" in data.user && !data.user.email_confirmed_at) {
-      window.location.assign(`/verify-email?next=${encodeURIComponent(next)}`);
-      return;
-    }
-    window.location.assign(next);
+    const result = await postLoginCode({ action: "request", identifier, password });
+    showLoginCodeStep(
+      { identifier, password, remember },
+      result.message || "We sent a 5-digit confirmation code to your email. Enter it below to finish signing in."
+    );
   } catch (error) {
     showStatus(authErrorMessage(error, "login"), "error");
   } finally {
     setBusy(form, false);
+  }
+}
+
+async function handleLoginCode(form) {
+  if (!pendingLogin) {
+    showLoginForm();
+    showStatus("Your sign-in restarted. Enter your details again to continue.", "error");
+    return;
+  }
+  const code = String(new FormData(form).get("code") || "").replace(/\D/g, "");
+  if (!/^\d{5}$/.test(code)) {
+    showLoginCodeStatus("Enter the 5-digit code from your email.", "error");
+    form.querySelector('input[name="code"]')?.focus();
+    return;
+  }
+
+  setBusy(form, true, "Confirming your sign-in…");
+  showLoginCodeStatus("");
+  try {
+    const result = await postLoginCode({ action: "verify", identifier: pendingLogin.identifier, code });
+    setSessionPersistence(pendingLogin.remember);
+    const { data, error } = await supabase.auth.verifyOtp({
+      type: result.type || "magiclink",
+      token_hash: result.tokenHash,
+    });
+    if (error) throw error;
+    const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
+    if (data?.user) await recordSignIn(data.user);
+    pendingLogin = null;
+    window.location.assign(next);
+  } catch (error) {
+    showLoginCodeStatus(error?.fromServer && error.message
+      ? error.message
+      : "We couldn’t finish signing you in. Send a new code and try again.", "error");
+  } finally {
+    setBusy(form, false);
+  }
+}
+
+async function handleResendLoginCode(event) {
+  const button = event.currentTarget;
+  if (!pendingLogin || button.disabled) return;
+  const originalLabel = button.textContent;
+  button.disabled = true;
+  button.textContent = "Sending a new code…";
+  showLoginCodeStatus("");
+  try {
+    const result = await postLoginCode({
+      action: "request",
+      identifier: pendingLogin.identifier,
+      password: pendingLogin.password,
+    });
+    if (loginCodeForm) loginCodeForm.reset();
+    if (loginIntro && result.message) loginIntro.textContent = result.message;
+    showLoginCodeStatus(result.message || "We sent a new 5-digit confirmation code to your email.", "success");
+    loginCodeForm?.querySelector('input[name="code"]')?.focus();
+  } catch (error) {
+    const statusCode = Number(error?.status);
+    showLoginCodeStatus(
+      statusCode === 429
+        ? "Too many codes requested. Please wait a little and try again."
+        : error?.fromServer && error.message && statusCode < 500
+          ? error.message
+          : "We couldn’t send a new code right now. Please try again in a moment.",
+      "error"
+    );
+  } finally {
+    button.disabled = false;
+    button.textContent = originalLabel;
   }
 }
 
@@ -246,9 +371,18 @@ document.querySelectorAll("[data-auth-form]").forEach((form) => {
     const action = form.dataset.authForm;
     if (action === "signup") void handleSignUp(form);
     if (action === "login") void handleLogin(form);
+    if (action === "login-code") void handleLoginCode(form);
     if (action === "forgot") void handleForgotPassword(form);
     if (action === "reset") void handleResetPassword(form);
   });
+});
+
+document.querySelector("[data-login-code-cancel]")?.addEventListener("click", () => showLoginForm());
+document.querySelector("[data-login-code-resend]")?.addEventListener("click", (event) => { void handleResendLoginCode(event); });
+
+const loginCodeInput = loginCodeForm?.querySelector('input[name="code"]');
+loginCodeInput?.addEventListener("input", () => {
+  loginCodeInput.value = loginCodeInput.value.replace(/\D/g, "").slice(0, 5);
 });
 
 document.querySelector("[data-passkey-login]")?.addEventListener("click", async (event) => {

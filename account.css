@@ -11,6 +11,11 @@
 .account-auth-card h1 { margin: 0; color: var(--blue-deep); font-size: clamp(1.6rem, 5vw, 2rem); font-weight: 900; letter-spacing: -.04em; line-height: 1.12; }
 .auth-intro { margin: 9px 0 22px; color: var(--muted); font-size: .88rem; }
 .account-form { display: flex; flex-direction: column; gap: 8px; }
+.account-form[hidden], .auth-switch[hidden] { display: none; }
+.login-code-input { min-height: 56px !important; padding: 10px 14px !important; font-size: 1.45rem !important; font-weight: 850; letter-spacing: .48em; text-align: center; text-indent: .48em; }
+.login-code-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.login-code-actions .text-button { min-height: 40px; flex: 1 1 150px; border-radius: 6px; cursor: pointer; font-weight: 750; }
+.login-code-actions .text-button:disabled { cursor: wait; opacity: .65; }
 .account-form > label:not(.terms-check), .password-label-row label { margin-top: 5px; color: #263a51; font-size: .8rem; font-weight: 750; }
 .account-form input:not([type="checkbox"]) { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #becbd7; border-radius: 6px; background: #fff; color: var(--ink); font-size: .88rem; }
 .account-form input::placeholder { color: #8794a2; }
