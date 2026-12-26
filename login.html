@@ -37,8 +37,10 @@
             </form>
             <form class="account-form" data-auth-form="login-code" hidden novalidate>
                 <label for="login-code">5-digit confirmation code</label>
-                <input id="login-code" class="login-code-input" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{5}" maxlength="5" required placeholder="00000" aria-describedby="login-code-hint">
-                <p class="field-hint" id="login-code-hint">Check your inbox and spam folder. The code is valid for 10 minutes and works once.</p>
+                <input id="login-code" class="login-code-input" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{5}" maxlength="5" required placeholder="00000" aria-describedby="login-code-hint login-code-expiry">
+                <p class="field-hint" id="login-code-hint">Check your inbox and spam folder. Each code works once.</p>
+                <p class="login-code-expiry" id="login-code-expiry" data-login-code-expiry role="timer" aria-live="off" hidden></p>
+                <span class="sr-only" aria-live="polite" data-login-code-expiry-alert></span>
                 <p class="auth-status" data-login-code-status role="status" aria-live="polite" hidden></p>
                 <button class="auth-submit" type="submit">Confirm and sign in</button>
                 <div class="login-code-actions">

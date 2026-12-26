@@ -28,6 +28,9 @@
 .password-label-row label { margin: 0; }
 .password-label-row a { color: var(--blue); font-size: .75rem; font-weight: 700; text-decoration: none; }
 .field-hint { margin: -3px 0 0; color: var(--muted); font-size: .72rem; }
+.login-code-expiry { margin: 0; color: #244766; font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.login-code-expiry[hidden] { display: none; }
+.login-code-expiry[data-kind="expired"] { color: #a62231; }
 .terms-check { display: flex; margin: 8px 0 2px; align-items: flex-start; gap: 9px; color: #4e5c6b; font-size: .76rem; line-height: 1.5; }
 .terms-check input { width: 16px; height: 16px; flex: 0 0 auto; margin: 2px 0 0; accent-color: var(--blue); }
 .terms-check a { color: var(--blue); font-weight: 700; }

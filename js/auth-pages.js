@@ -21,7 +21,7 @@ const setBusy = (form, busy, label) => {
   } else if (button.dataset.originalLabel) {
     button.textContent = button.dataset.originalLabel;
   }
-  button.disabled = busy;
+  button.disabled = busy || form.dataset.expired === "true";
 };
 
 function normalizeKenyanPhone(value) {
@@ -121,6 +121,13 @@ async function sendSecurityNotification(event) {
 const loginForm = document.querySelector('[data-auth-form="login"]');
 const loginCodeForm = document.querySelector('[data-auth-form="login-code"]');
 const loginCodeStatus = document.querySelector("[data-login-code-status]");
+const loginCodeExpiry = document.querySelector("[data-login-code-expiry]");
+const loginCodeExpiryAlert = document.querySelector("[data-login-code-expiry-alert]");
+const loginCodeSubmit = loginCodeForm?.querySelector('button[type="submit"]');
+const loginCodeResend = document.querySelector("[data-login-code-resend]");
+const DEFAULT_CODE_TTL_SECONDS = 600;
+let loginCodeDeadline = 0;
+let loginCodeExpiryTimer = null;
 const loginTitle = document.querySelector("[data-login-title]");
 const loginIntro = document.querySelector("[data-login-intro]");
 const loginExtras = document.querySelectorAll("[data-login-extra]");
@@ -133,6 +140,68 @@ function showLoginCodeStatus(message, kind = "") {
   loginCodeStatus.textContent = message;
   loginCodeStatus.dataset.kind = kind;
   loginCodeStatus.hidden = !message;
+}
+
+function formatTimeLeft(milliseconds) {
+  const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
+function clearLoginCodeExpiryTimer() {
+  if (loginCodeExpiryTimer) clearInterval(loginCodeExpiryTimer);
+  loginCodeExpiryTimer = null;
+}
+
+function stopLoginCodeExpiry() {
+  clearLoginCodeExpiryTimer();
+  if (loginCodeExpiry) {
+    loginCodeExpiry.hidden = true;
+    loginCodeExpiry.textContent = "";
+    delete loginCodeExpiry.dataset.kind;
+  }
+  if (loginCodeExpiryAlert) loginCodeExpiryAlert.textContent = "";
+  if (loginCodeForm) delete loginCodeForm.dataset.expired;
+}
+
+function expireLoginCode(announce = true) {
+  clearLoginCodeExpiryTimer();
+  if (loginCodeExpiry) {
+    loginCodeExpiry.hidden = false;
+    loginCodeExpiry.dataset.kind = "expired";
+    loginCodeExpiry.textContent = "Code expired. Send a new code to continue.";
+  }
+  if (loginCodeForm) loginCodeForm.dataset.expired = "true";
+  if (loginCodeSubmit) {
+    if (document.activeElement === loginCodeSubmit) loginCodeResend?.focus();
+    loginCodeSubmit.disabled = true;
+  }
+  if (announce && loginCodeExpiryAlert) {
+    loginCodeExpiryAlert.textContent = "Your confirmation code has expired. Send a new code to continue.";
+  }
+}
+
+function renderLoginCodeExpiry() {
+  const remaining = loginCodeDeadline - Date.now();
+  if (remaining <= 0) {
+    expireLoginCode();
+    return;
+  }
+  if (!loginCodeExpiry) return;
+  loginCodeExpiry.hidden = false;
+  loginCodeExpiry.dataset.kind = "active";
+  loginCodeExpiry.textContent = `Code expires in ${formatTimeLeft(remaining)}`;
+}
+
+function startLoginCodeExpiry(expiresInSeconds) {
+  stopLoginCodeExpiry();
+  const seconds = Number(expiresInSeconds);
+  const ttl = Number.isFinite(seconds) && seconds > 0 ? seconds : DEFAULT_CODE_TTL_SECONDS;
+  if (loginCodeSubmit) loginCodeSubmit.disabled = loginCodeForm?.dataset.busy === "true";
+  loginCodeDeadline = Date.now() + ttl * 1000;
+  renderLoginCodeExpiry();
+  if (loginCodeDeadline > Date.now()) loginCodeExpiryTimer = setInterval(renderLoginCodeExpiry, 1000);
 }
 
 async function postLoginCode(payload) {
@@ -153,7 +222,7 @@ async function postLoginCode(payload) {
   return result;
 }
 
-function showLoginCodeStep(pending, message) {
+function showLoginCodeStep(pending, message, expiresInSeconds) {
   pendingLogin = pending;
   if (loginForm) loginForm.hidden = true;
   if (loginCodeForm) {
@@ -165,10 +234,12 @@ function showLoginCodeStep(pending, message) {
   loginExtras.forEach((element) => { element.hidden = true; });
   showStatus("");
   showLoginCodeStatus("");
+  startLoginCodeExpiry(expiresInSeconds);
   loginCodeForm?.querySelector('input[name="code"]')?.focus();
 }
 
 function showLoginForm() {
+  stopLoginCodeExpiry();
   pendingLogin = null;
   if (loginCodeForm) loginCodeForm.hidden = true;
   if (loginForm) loginForm.hidden = false;
@@ -192,7 +263,8 @@ async function handleLogin(form) {
     const result = await postLoginCode({ action: "request", identifier, password });
     showLoginCodeStep(
       { identifier, password, remember },
-      result.message || "We sent a 5-digit confirmation code to your email. Enter it below to finish signing in."
+      result.message || "We sent a 5-digit confirmation code to your email. Enter it below to finish signing in.",
+      result.expiresInSeconds
     );
   } catch (error) {
     showStatus(authErrorMessage(error, "login"), "error");
@@ -229,6 +301,13 @@ async function handleLoginCode(form) {
     pendingLogin = null;
     window.location.assign(next);
   } catch (error) {
+    if (error?.reason === "expired" || Number(error?.status) === 410) {
+      expireLoginCode(false);
+      showLoginCodeStatus(error?.fromServer && error.message
+        ? error.message
+        : "That code has expired. Send a new code to continue.", "error");
+      return;
+    }
     showLoginCodeStatus(error?.fromServer && error.message
       ? error.message
       : "We couldn’t finish signing you in. Send a new code and try again.", "error");
@@ -252,6 +331,7 @@ async function handleResendLoginCode(event) {
     });
     if (loginCodeForm) loginCodeForm.reset();
     if (loginIntro && result.message) loginIntro.textContent = result.message;
+    startLoginCodeExpiry(result.expiresInSeconds);
     showLoginCodeStatus(result.message || "We sent a new 5-digit confirmation code to your email.", "success");
     loginCodeForm?.querySelector('input[name="code"]')?.focus();
   } catch (error) {
