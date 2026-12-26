@@ -22,8 +22,8 @@
         <section class="account-auth-card" aria-labelledby="auth-title">
             <a class="auth-logo" href="/" aria-label="FAIDI STORES home"><img src="/app-icon-192.png" alt=""></a>
             <p class="section-eyebrow">WELCOME BACK</p>
-            <h1 id="auth-title">Sign in to your account</h1>
-            <p class="auth-intro">Use the email address or phone number on your account.</p>
+            <h1 id="auth-title" data-login-title>Sign in to your account</h1>
+            <p class="auth-intro" data-login-intro aria-live="polite">Use the email address or phone number on your account.</p>
             <form class="account-form" data-auth-form="login" novalidate>
                 <label for="login-identifier">Email or phone number</label>
                 <input id="login-identifier" name="identifier" autocomplete="username" inputmode="email" required maxlength="254" placeholder="Email or phone number">
@@ -35,7 +35,20 @@
                 <div class="passkey-divider" aria-hidden="true"><span>or</span></div>
                 <button class="text-button passkey-action" type="button" data-passkey-login>Sign in with a passkey</button>
             </form>
-            <p class="auth-switch">New to FAIDI STORES? <a href="/signup">Create an account</a></p>
+            <form class="account-form" data-auth-form="login-code" hidden novalidate>
+                <label for="login-code">5-digit confirmation code</label>
+                <input id="login-code" class="login-code-input" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{5}" maxlength="5" required placeholder="00000" aria-describedby="login-code-hint login-code-expiry">
+                <p class="field-hint" id="login-code-hint">Check your inbox and spam folder. Each code works once.</p>
+                <p class="login-code-expiry" id="login-code-expiry" data-login-code-expiry role="timer" aria-live="off" hidden></p>
+                <span class="sr-only" aria-live="polite" data-login-code-expiry-alert></span>
+                <p class="auth-status" data-login-code-status role="status" aria-live="polite" hidden></p>
+                <button class="auth-submit" type="submit">Confirm and sign in</button>
+                <div class="login-code-actions">
+                    <button class="text-button" type="button" data-login-code-resend>Send a new code</button>
+                    <button class="text-button" type="button" data-login-code-cancel>Use a different account</button>
+                </div>
+            </form>
+            <p class="auth-switch" data-login-extra>New to FAIDI STORES? <a href="/signup">Create an account</a></p>
         </section>
         <aside class="account-auth-aside login-aside" aria-label="FAIDI STORES account benefits">
             <span class="aside-kicker">YOUR SHOP, SIMPLIFIED</span>

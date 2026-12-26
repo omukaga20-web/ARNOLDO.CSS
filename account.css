@@ -11,6 +11,11 @@
 .account-auth-card h1 { margin: 0; color: var(--blue-deep); font-size: clamp(1.6rem, 5vw, 2rem); font-weight: 900; letter-spacing: -.04em; line-height: 1.12; }
 .auth-intro { margin: 9px 0 22px; color: var(--muted); font-size: .88rem; }
 .account-form { display: flex; flex-direction: column; gap: 8px; }
+.account-form[hidden], .auth-switch[hidden] { display: none; }
+.login-code-input { min-height: 56px !important; padding: 10px 14px !important; font-size: 1.45rem !important; font-weight: 850; letter-spacing: .48em; text-align: center; text-indent: .48em; }
+.login-code-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.login-code-actions .text-button { min-height: 40px; flex: 1 1 150px; border-radius: 6px; cursor: pointer; font-weight: 750; }
+.login-code-actions .text-button:disabled { cursor: wait; opacity: .65; }
 .account-form > label:not(.terms-check), .password-label-row label { margin-top: 5px; color: #263a51; font-size: .8rem; font-weight: 750; }
 .account-form input:not([type="checkbox"]) { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #becbd7; border-radius: 6px; background: #fff; color: var(--ink); font-size: .88rem; }
 .account-form input::placeholder { color: #8794a2; }
@@ -23,6 +28,9 @@
 .password-label-row label { margin: 0; }
 .password-label-row a { color: var(--blue); font-size: .75rem; font-weight: 700; text-decoration: none; }
 .field-hint { margin: -3px 0 0; color: var(--muted); font-size: .72rem; }
+.login-code-expiry { margin: 0; color: #244766; font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.login-code-expiry[hidden] { display: none; }
+.login-code-expiry[data-kind="expired"] { color: #a62231; }
 .terms-check { display: flex; margin: 8px 0 2px; align-items: flex-start; gap: 9px; color: #4e5c6b; font-size: .76rem; line-height: 1.5; }
 .terms-check input { width: 16px; height: 16px; flex: 0 0 auto; margin: 2px 0 0; accent-color: var(--blue); }
 .terms-check a { color: var(--blue); font-weight: 700; }
