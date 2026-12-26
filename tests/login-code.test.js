@@ -19,12 +19,15 @@ const state = {
   challengeCode: "04217",
   challengeError: null,
   verifyResult: { status: "ok", userId: "user-1", email: "shopper@example.org" },
+  resendCooldown: 0,
+  cooldownError: null,
   allowRate: true,
   emailDomainVerified: true,
   resendFail: false,
   passwordArgs: [],
   created: [],
   deleted: [],
+  cooldownChecks: [],
   verifyArgs: [],
   sessionEmails: [],
   rateKeys: [],
@@ -42,6 +45,12 @@ require.cache[verificationPath] = {
   filename: verificationPath,
   loaded: true,
   exports: {
+    RESEND_COOLDOWN_MS: realVerification.RESEND_COOLDOWN_MS,
+    getResendCooldownSeconds: async (userId) => {
+      state.cooldownChecks.push(userId);
+      if (state.cooldownError) throw state.cooldownError;
+      return state.resendCooldown;
+    },
     createLoginChallenge: async ({ userId, email, identifier }) => {
       if (state.challengeError) throw state.challengeError;
       state.created.push({ userId, email, identifier });
@@ -86,12 +95,15 @@ function resetState() {
   state.challengeCode = "04217";
   state.challengeError = null;
   state.verifyResult = { status: "ok", userId: "user-1", email: "shopper@example.org" };
+  state.resendCooldown = 0;
+  state.cooldownError = null;
   state.allowRate = true;
   state.emailDomainVerified = true;
   state.resendFail = false;
   state.passwordArgs = [];
   state.created = [];
   state.deleted = [];
+  state.cooldownChecks = [];
   state.verifyArgs = [];
   state.sessionEmails = [];
   state.rateKeys = [];
@@ -197,6 +209,8 @@ test("requests a confirmation code only after valid credentials and emails the 5
   assert.equal(res.body.sent, true);
   assert.equal(res.body.email, "s***@example.org");
   assert.equal(res.body.expiresInSeconds, 600);
+  assert.equal(res.body.resendInSeconds, 60);
+  assert.deepEqual(state.cooldownChecks, ["user-1"]);
   assert.match(res.body.message, /s\*\*\*@example\.org/);
   assert.equal(res.body.message.includes("shopper@example.org"), false);
   assert.equal(JSON.stringify(res.body).includes("a-secure-password"), false);
@@ -224,6 +238,33 @@ test("refuses to send a code when the password is wrong", async () => {
 
   assert.equal(res.statusCode, 401);
   assert.match(res.body.error, /incorrect/);
+  assert.equal(state.created.length, 0);
+  assert.equal(state.resendRequests.length, 0);
+});
+
+test("blocks a new code during the resend cooldown and fails closed when the check errors", async () => {
+  resetState();
+  state.resendCooldown = 42;
+  const cooling = await callHandler(createRequest({
+    action: "request",
+    identifier: "shopper@example.org",
+    password: "a-secure-password",
+  }));
+  assert.equal(cooling.statusCode, 429);
+  assert.equal(cooling.body.code, "resend_cooldown");
+  assert.equal(cooling.body.retryAfterSeconds, 42);
+  assert.match(cooling.body.error, /Wait 42 seconds/);
+  assert.equal(state.created.length, 0);
+  assert.equal(state.resendRequests.length, 0);
+
+  resetState();
+  state.cooldownError = new Error("db_unavailable");
+  const unavailable = await callHandler(createRequest({
+    action: "request",
+    identifier: "shopper@example.org",
+    password: "a-secure-password",
+  }));
+  assert.equal(unavailable.statusCode, 503);
   assert.equal(state.created.length, 0);
   assert.equal(state.resendRequests.length, 0);
 });

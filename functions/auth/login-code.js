@@ -8,9 +8,11 @@ const {
 } = require("../../lib/auth-email");
 const { consumeRateLimit } = require("../../lib/auth-rate-limit");
 const {
+  RESEND_COOLDOWN_MS,
   createLoginChallenge,
   createSessionTokenForEmail,
   deleteLoginChallenge,
+  getResendCooldownSeconds,
   maskEmail,
   normalizeIdentifier,
   verifyLoginCode,
@@ -55,6 +57,21 @@ async function requestLoginCode(req, res, identifier, password) {
     return sendJson(res, 400, { error: "This account has no email address, so a confirmation code can’t be sent. Contact support for help." });
   }
 
+  let retryAfterSeconds = 0;
+  try {
+    retryAfterSeconds = await getResendCooldownSeconds(user.id);
+  } catch (error) {
+    console.error("[auth-email] login_code_cooldown_check_failed", { name: error?.name || "unknown_error" });
+    return sendJson(res, 503, { error: "Sign-in is temporarily unavailable. Please try again later." });
+  }
+  if (retryAfterSeconds > 0) {
+    return sendJson(res, 429, {
+      error: `A code was sent recently. Wait ${retryAfterSeconds} seconds before requesting a new one.`,
+      code: "resend_cooldown",
+      retryAfterSeconds,
+    });
+  }
+
   let challenge = null;
   try {
     const emailConfig = getEmailConfig();
@@ -70,6 +87,7 @@ async function requestLoginCode(req, res, identifier, password) {
       sent: true,
       email: masked,
       expiresInSeconds: challenge.expiresInSeconds,
+      resendInSeconds: Math.round(RESEND_COOLDOWN_MS / 1000),
       message: `We sent a 5-digit confirmation code to ${masked}. Enter it below to finish signing in.`,
     });
   } catch (error) {

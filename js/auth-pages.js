@@ -126,8 +126,11 @@ const loginCodeExpiryAlert = document.querySelector("[data-login-code-expiry-ale
 const loginCodeSubmit = loginCodeForm?.querySelector('button[type="submit"]');
 const loginCodeResend = document.querySelector("[data-login-code-resend]");
 const DEFAULT_CODE_TTL_SECONDS = 600;
+const DEFAULT_RESEND_COOLDOWN_SECONDS = 60;
 let loginCodeDeadline = 0;
 let loginCodeExpiryTimer = null;
+let resendDeadline = 0;
+let resendCooldownTimer = null;
 const loginTitle = document.querySelector("[data-login-title]");
 const loginIntro = document.querySelector("[data-login-intro]");
 const loginExtras = document.querySelectorAll("[data-login-extra]");
@@ -204,6 +207,42 @@ function startLoginCodeExpiry(expiresInSeconds) {
   if (loginCodeDeadline > Date.now()) loginCodeExpiryTimer = setInterval(renderLoginCodeExpiry, 1000);
 }
 
+function clearResendCooldownTimer() {
+  if (resendCooldownTimer) clearInterval(resendCooldownTimer);
+  resendCooldownTimer = null;
+}
+
+function renderResendCooldown() {
+  if (!loginCodeResend) return;
+  const remaining = resendDeadline - Date.now();
+  if (remaining <= 0) {
+    clearResendCooldownTimer();
+    resendDeadline = 0;
+    loginCodeResend.disabled = false;
+    loginCodeResend.textContent = "Send a new code";
+    return;
+  }
+  loginCodeResend.disabled = true;
+  loginCodeResend.textContent = `Resend in ${formatTimeLeft(remaining)}`;
+}
+
+function startResendCooldown(seconds) {
+  clearResendCooldownTimer();
+  const value = Number(seconds);
+  const ttl = Number.isFinite(value) && value > 0 ? value : DEFAULT_RESEND_COOLDOWN_SECONDS;
+  resendDeadline = Date.now() + ttl * 1000;
+  renderResendCooldown();
+  if (resendDeadline > Date.now()) resendCooldownTimer = setInterval(renderResendCooldown, 1000);
+}
+
+function stopResendCooldown() {
+  clearResendCooldownTimer();
+  resendDeadline = 0;
+  if (!loginCodeResend) return;
+  loginCodeResend.disabled = false;
+  loginCodeResend.textContent = "Send a new code";
+}
+
 async function postLoginCode(payload) {
   const response = await fetch("/api/auth/login-code", {
     method: "POST",
@@ -217,12 +256,13 @@ async function postLoginCode(payload) {
       status: response.status,
       fromServer: true,
       reason: result.code,
+      retryAfterSeconds: result.retryAfterSeconds,
     });
   }
   return result;
 }
 
-function showLoginCodeStep(pending, message, expiresInSeconds) {
+function showLoginCodeStep(pending, message, expiresInSeconds, resendInSeconds) {
   pendingLogin = pending;
   if (loginForm) loginForm.hidden = true;
   if (loginCodeForm) {
@@ -235,11 +275,13 @@ function showLoginCodeStep(pending, message, expiresInSeconds) {
   showStatus("");
   showLoginCodeStatus("");
   startLoginCodeExpiry(expiresInSeconds);
+  startResendCooldown(resendInSeconds);
   loginCodeForm?.querySelector('input[name="code"]')?.focus();
 }
 
 function showLoginForm() {
   stopLoginCodeExpiry();
+  stopResendCooldown();
   pendingLogin = null;
   if (loginCodeForm) loginCodeForm.hidden = true;
   if (loginForm) loginForm.hidden = false;
@@ -264,7 +306,8 @@ async function handleLogin(form) {
     showLoginCodeStep(
       { identifier, password, remember },
       result.message || "We sent a 5-digit confirmation code to your email. Enter it below to finish signing in.",
-      result.expiresInSeconds
+      result.expiresInSeconds,
+      result.resendInSeconds
     );
   } catch (error) {
     showStatus(authErrorMessage(error, "login"), "error");
@@ -316,10 +359,10 @@ async function handleLoginCode(form) {
   }
 }
 
-async function handleResendLoginCode(event) {
-  const button = event.currentTarget;
-  if (!pendingLogin || button.disabled) return;
-  const originalLabel = button.textContent;
+async function handleResendLoginCode() {
+  const button = loginCodeResend;
+  if (!pendingLogin || !button || button.disabled) return;
+  clearResendCooldownTimer();
   button.disabled = true;
   button.textContent = "Sending a new code…";
   showLoginCodeStatus("");
@@ -332,21 +375,26 @@ async function handleResendLoginCode(event) {
     if (loginCodeForm) loginCodeForm.reset();
     if (loginIntro && result.message) loginIntro.textContent = result.message;
     startLoginCodeExpiry(result.expiresInSeconds);
+    startResendCooldown(result.resendInSeconds);
     showLoginCodeStatus(result.message || "We sent a new 5-digit confirmation code to your email.", "success");
     loginCodeForm?.querySelector('input[name="code"]')?.focus();
   } catch (error) {
     const statusCode = Number(error?.status);
-    showLoginCodeStatus(
-      statusCode === 429
-        ? "Too many codes requested. Please wait a little and try again."
-        : error?.fromServer && error.message && statusCode < 500
-          ? error.message
-          : "We couldn’t send a new code right now. Please try again in a moment.",
-      "error"
-    );
+    if (error?.reason === "resend_cooldown") {
+      startResendCooldown(error.retryAfterSeconds);
+      showLoginCodeStatus(error.message || "Please wait a moment before requesting a new code.", "error");
+    } else {
+      showLoginCodeStatus(
+        statusCode === 429
+          ? "Too many codes requested. Please wait a little and try again."
+          : error?.fromServer && error.message && statusCode < 500
+            ? error.message
+            : "We couldn’t send a new code right now. Please try again in a moment.",
+        "error"
+      );
+    }
   } finally {
-    button.disabled = false;
-    button.textContent = originalLabel;
+    renderResendCooldown();
   }
 }
 
@@ -458,7 +506,7 @@ document.querySelectorAll("[data-auth-form]").forEach((form) => {
 });
 
 document.querySelector("[data-login-code-cancel]")?.addEventListener("click", () => showLoginForm());
-document.querySelector("[data-login-code-resend]")?.addEventListener("click", (event) => { void handleResendLoginCode(event); });
+document.querySelector("[data-login-code-resend]")?.addEventListener("click", () => { void handleResendLoginCode(); });
 
 const loginCodeInput = loginCodeForm?.querySelector('input[name="code"]');
 loginCodeInput?.addEventListener("input", () => {
